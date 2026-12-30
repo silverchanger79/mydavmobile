@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#0284C7" />
+  <link rel="manifest" href="manifest.json" />
+  <title>myDAV — DAV Public School, Khagaul</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --sky-base: #F0F9FF;
+      --sky-soft: #E0F2FE;
+      --sky-mid: #BAE6FD;
+      --cyan-rich: #0284C7;
+      --blue-deep: #0369A1;
+      --green-ok: #10B981;
+      --amber-warn: #F59E0B;
+      --coral-alert: #EF4444;
+    }
+    body {
+      color: #0F172A;
+      background:
+        radial-gradient(circle at 15% 12%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0) 34%),
+        radial-gradient(circle at 86% 22%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 38%),
+        linear-gradient(180deg, #BAE6FD 0%, #E0F2FE 36%, #F0F9FF 100%);
+      background-attachment: fixed;
+    }
+    .cloud-grid {
+      background-image:
+        linear-gradient(to right, rgba(2, 132, 199, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(2, 132, 199, 0.06) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .cloud-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(186, 230, 253, 0.95);
+      box-shadow: 0 10px 26px -14px rgba(3, 105, 161, 0.25);
+    }
+    @keyframes flamePulse {
+      0%, 100% { transform: scale(1) translateY(0); filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.55)); }
+      50% { transform: scale(1.09) translateY(-3px); filter: drop-shadow(0 0 18px rgba(239, 68, 68, 0.78)); }
+    }
+    .flame-anim { animation: flamePulse 1.5s ease-in-out infinite; }
+  </style>
+</head>
+<body class="min-h-screen cloud-grid pb-24">
+  <script>
+    const MYDAV_ENDPOINT = 'https://script.google.com/macros/s/AKfycbx-uo--SKi13SiTd89OjG7NbfJSVpY1bOmxfZmmjq5KhOWX73qYiGk3v_Ivm8_wuzTwGA/exec';
+  </script>
+
+  <!-- Cloud Top Bar -->
+  <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-sky-200/80 px-4 py-3">
+    <div class="max-w-md mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#0284C7] to-[#38BDF8] text-white font-black text-sm flex items-center justify-center shadow">
+          DAV
+        </div>
+        <div>
+          <div class="text-base font-extrabold leading-tight text-[#0284C7]">my<span class="text-[#0369A1]">DAV</span></div>
+          <div id="topSub" class="text-[10px] text-slate-600">DAV Public School, Khagaul</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="syncBtn" onclick="loadPortalData()" class="hidden text-xs font-semibold bg-[#E0F2FE] text-[#0369A1] px-3 py-1.5 rounded-xl border border-sky-200">Sync</button>
+        <button id="exitBtn" onclick="signOutPortal()" class="hidden text-xs font-semibold bg-rose-50 text-[#EF4444] px-3 py-1.5 rounded-xl border border-rose-200">Exit</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="bannerMsg" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-[#0369A1] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg"></div>
+
+  <main class="max-w-md mx-auto px-4 pt-4 space-y-4">
+    <!-- Auth Card -->
+    <section id="authCard" class="cloud-card rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-lg font-extrabold text-[#0369A1]">Cloud Portal Sign In</h1>
+          <p class="text-xs text-slate-500">Student · Teacher · Admin</p>
+        </div>
+        <span class="text-[10px] font-bold uppercase tracking-wide bg-sky-100 text-[#0284C7] px-2.5 py-1 rounded-full">Sky PWA</span>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1.5 bg-[#F0F9FF] p-1 rounded-2xl border border-sky-200">
+        <button type="button" onclick="pickRole('student')" id="roleBtnStudent" class="py-2 text-xs font-bold rounded-xl bg-[#0284C7] text-white">Student</button>
+        <button type="button" onclick="pickRole('teacher')" id="roleBtnTeacher" class="py-2 text-xs font-bold rounded-xl text-slate-600">Teacher</button>
+        <button type="button" onclick="pickRole('admin')" id="roleBtnAdmin" class="py-2 text-xs font-bold rounded-xl text-slate-600">Admin</button>
+      </div>
+
+      <form onsubmit="submitAuth(event)" class="space-y-3">
+        <input id="authId" required placeholder="ID (e.g. #2611A or MASTER_ADMIN)" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3.5 py-2.5 text-sm outline-none focus:border-[#0284C7]" />
+        <input id="authPass" type="password" required placeholder="Password" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3.5 py-2.5 text-sm outline-none focus:border-[#0284C7]" />
+        <button type="submit" class="w-full bg-gradient-to-r from-[#0284C7] to-[#06B6D4] text-white font-bold py-2.5 rounded-2xl text-sm shadow">Open myDAV</button>
+      </form>
+    </section>
+
+    <!-- Portal -->
+    <section id="portalRoot" class="hidden space-y-4">
+      <!-- TAB: DASHBOARD -->
+      <div id="tab-dashboard" class="space-y-4">
+        <div class="rounded-3xl p-4 text-white bg-gradient-to-r from-[#0284C7] via-[#06B6D4] to-[#38BDF8] shadow-md flex items-center justify-between">
+          <div>
+            <div class="text-[11px] opacity-90">Welcome, <span id="heroRole">Student</span></div>
+            <div id="heroName" class="text-base font-extrabold">DAV Member</div>
+            <div id="heroClass" class="text-xs opacity-95">Class —</div>
+          </div>
+          <div class="bg-white/20 backdrop-blur rounded-2xl px-3 py-2 text-right">
+            <div class="text-[10px] opacity-90">Attendance</div>
+            <div id="heroAtt" class="text-sm font-black">—</div>
+          </div>
+        </div>
+
+        <input id="quickFilter" oninput="renderNotices()" placeholder="Search notices, subjects, or classes..." class="w-full cloud-card rounded-2xl px-4 py-2.5 text-xs outline-none focus:border-[#0284C7]" />
+
+        <!-- 2x4 Module Grid -->
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="showModule('attendance')" class="cloud-card rounded-2xl p-3.5 text-left hover:border-[#0284C7]">
+            <div class="text-xs font-extrabold text-[#0369A1]">Attendance</div>
+            <div id="tileAtt" class="text-[11px] text-[#10B981] font-semibold mt-0.5">Live tracker</div>
+          </button>
+          <button onclick="showModule('marks')" class="cloud-card rounded-2xl p-3.5 text-left hover:border-[#0284C7]">
+            <div class="text-xs font-extrabold text-[#0369A1]">Exam Marks</div>
+            <div class="text-[11px] text-[#F59E0B] font-semibold mt-0.5">Term scores</div>
+          </button>
+          <button onclick="showModule('ptm')" class="cloud-card rounded-2xl p-3.5 text-left hover:border-[#0284C7]">
+            <div class="text-xs font-extrabold text-[#0369A1]">PTM Details</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Meeting slots</div>
+          </button>
+          <button onclick="showModule('books')" class="cloud-card rounded-2xl p-3.5 text-left hover:border-[#0284C7]">
+            <div class="text-xs font-extrabold text-[#0369A1]">Books (PDF)</div>
+            <div id="tileBooks" class="text-[11px] text-slate-500 mt-0.5">0 files</div>
+          </button>
+          <button onclick="switchScreen('ai')" class="cloud-card rounded-2xl p-3.5 text-left hover:border-[#0284C7]">
+            <div class="text-xs font-extrabold text-[#0369A1]">Custom Tests</div>
+            <div class="text-[11px] text-[#0284C7] font-semibold mt-0.5">AI Builder</div>
+          </button>
+          <button onclick="showModule('photos')" class="cloud-card rounded-2xl p-3.5 text-left hover:border-[#0284C7]">
+            <div class="text-xs font-extrabold text-[#0369A1]">Photos &amp; Events</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">School gallery</div>
+          </button>
+          <button onclick="showModule('timetable')" class="cloud-card rounded-2xl p-3.5 text-left hover:border-[#0284C7]">
+            <div class="text-xs font-extrabold text-[#0369A1]">Timetable</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Period chart</div>
+          </button>
+          <button onclick="showModule('homework')" class="cloud-card rounded-2xl p-3.5 text-left hover:border-[#0284C7]">
+            <div class="text-xs font-extrabold text-[#0369A1]">Homework</div>
+            <div id="tileHw" class="text-[11px] text-slate-500 mt-0.5">0 tasks</div>
+          </button>
+        </div>
+
+        <!-- Quick AI Banner -->
+        <div class="rounded-3xl p-4 bg-gradient-to-r from-[#0369A1] to-[#06B6D4] text-white flex items-center justify-between shadow">
+          <div>
+            <div class="text-sm font-extrabold">Quick AI Test Generator</div>
+            <div class="text-[11px] opacity-95">Chapter MCQs &amp; doubt solver</div>
+          </div>
+          <button onclick="switchScreen('ai')" class="bg-white text-[#0369A1] text-xs font-extrabold px-3.5 py-2 rounded-xl">Launch</button>
+        </div>
+
+        <!-- Leaderboard -->
+        <div class="cloud-card rounded-3xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-[#0369A1]">Leaderboard</h2>
+            <span id="lbTag" class="text-[11px] font-bold text-[#F59E0B]"></span>
+          </div>
+          <div id="lbContainer"></div>
+        </div>
+
+        <!-- Notices -->
+        <div class="cloud-card rounded-3xl p-4 space-y-2.5">
+          <h2 class="text-sm font-extrabold text-[#0369A1]">Notices &amp; Circulars</h2>
+          <div id="noticeContainer" class="space-y-2"></div>
+        </div>
+
+        <!-- Drawer -->
+        <div id="drawerBox" class="hidden cloud-card rounded-3xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 id="drawerTitle" class="text-sm font-extrabold text-[#0369A1]"></h3>
+            <button onclick="document.getElementById('drawerBox').classList.add('hidden')" class="text-xs font-semibold text-slate-500">Close</button>
+          </div>
+          <div id="drawerList" class="space-y-1.5 text-xs"></div>
+        </div>
+
+        <!-- Profile -->
+        <div id="profileBox" class="cloud-card rounded-3xl p-4 space-y-2"></div>
+      </div>
+
+      <!-- TAB: YOUR GUILD -->
+      <div id="tab-guild" class="hidden space-y-3">
+        <div class="cloud-card rounded-3xl p-4 space-y-3">
+          <h2 id="guildHeading" class="text-sm font-extrabold text-[#0369A1]">Your Guild</h2>
+          <div id="guildContainer" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- TAB: AI STUDIO -->
+      <div id="tab-ai" class="hidden space-y-4">
+        <div class="cloud-card rounded-3xl p-4 space-y-2.5">
+          <h2 class="text-sm font-extrabold text-[#0284C7]">AI Doubt Solver</h2>
+          <input id="aiSub" placeholder="Subject (e.g. Maths)" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+          <textarea id="aiQ" rows="3" placeholder="Type your doubt..." class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs"></textarea>
+          <button onclick="runDoubt()" class="w-full bg-[#0284C7] text-white font-bold py-2.5 rounded-2xl text-xs">Solve Doubt</button>
+          <div id="aiOut" class="hidden bg-[#F0F9FF] border border-sky-200 rounded-2xl p-3 text-xs whitespace-pre-wrap"></div>
+        </div>
+
+        <div class="cloud-card rounded-3xl p-4 space-y-2.5">
+          <h2 class="text-sm font-extrabold text-[#0369A1]">Custom Test Generator</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="tgClass" placeholder="Class" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+            <input id="tgSub" placeholder="Subject" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+          </div>
+          <input id="tgTopic" placeholder="Chapter / Topic" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+          <button onclick="runTestGen()" class="w-full bg-[#06B6D4] text-white font-bold py-2.5 rounded-2xl text-xs">Generate Test</button>
+          <div id="tgOut" class="space-y-2"></div>
+        </div>
+
+        <div id="ocrSection" class="hidden cloud-card rounded-3xl p-4 space-y-2.5">
+          <h2 class="text-sm font-extrabold text-[#10B981]">Attendance Register OCR</h2>
+          <div class="grid grid-cols-3 gap-2">
+            <input id="ocrDate" type="date" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-2 py-2 text-xs" />
+            <input id="ocrClass" placeholder="Class" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-2 py-2 text-xs" />
+            <input id="ocrSec" placeholder="Sec" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-2 py-2 text-xs" />
+          </div>
+          <input id="ocrPhoto" type="file" accept="image/*" class="text-xs" />
+          <button onclick="runOcr()" class="w-full bg-[#10B981] text-white font-bold py-2.5 rounded-2xl text-xs">Scan Register</button>
+          <div id="ocrReview" class="space-y-1.5"></div>
+          <button id="commitOcrBtn" onclick="commitOcr()" class="hidden w-full bg-[#0369A1] text-white font-bold py-2.5 rounded-2xl text-xs">Save Scanned Attendance</button>
+        </div>
+      </div>
+
+      <!-- TAB: MANAGE -->
+      <div id="tab-manage" class="hidden space-y-4">
+        <div id="manualAttBox" class="hidden cloud-card rounded-3xl p-4 space-y-2">
+          <h2 class="text-sm font-extrabold text-[#10B981]">Manual Attendance (Add / Edit)</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="manDate" type="date" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+            <input id="manSid" placeholder="Student ID (#2611A)" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="manStatus" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs">
+              <option value="P">Present (P)</option>
+              <option value="A">Absent (A)</option>
+              <option value="L">Late (L)</option>
+            </select>
+            <input id="manNote" placeholder="Remarks" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+          </div>
+          <button onclick="saveManualAtt()" class="w-full bg-[#10B981] text-white font-bold py-2.5 rounded-2xl text-xs">Save / Update Attendance</button>
+        </div>
+
+        <div id="noticeBox" class="hidden cloud-card rounded-3xl p-4 space-y-2">
+          <h2 class="text-sm font-extrabold text-[#0369A1]">Publish Notice</h2>
+          <input id="nTitle" placeholder="Title" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+          <textarea id="nBody" rows="2" placeholder="Notice body..." class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs"></textarea>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="nClass" placeholder="ALL or 8-A" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+            <select id="nPrio" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs">
+              <option value="Normal">Normal</option>
+              <option value="Urgent">Urgent</option>
+            </select>
+          </div>
+          <input id="nFile" type="file" class="text-xs" />
+          <button onclick="publishNotice()" class="w-full bg-[#0284C7] text-white font-bold py-2.5 rounded-2xl text-xs">Publish Notice</button>
+        </div>
+
+        <div id="adminPanel" class="hidden space-y-4">
+          <div class="cloud-card rounded-3xl p-4 space-y-2">
+            <h2 class="text-sm font-extrabold text-[#0369A1]">Add Teacher</h2>
+            <input id="tCode" placeholder="Teacher ID" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+            <input id="tFullName" placeholder="Full Name" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+            <input id="tSecret" placeholder="Password" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+            <input id="tScope" placeholder="Classes (e.g. 8-A, 9-B)" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+            <button onclick="createTeacher()" class="w-full bg-[#0284C7] text-white font-bold py-2.5 rounded-2xl text-xs">Save Teacher</button>
+          </div>
+
+          <div class="cloud-card rounded-3xl p-4 space-y-2">
+            <h2 class="text-sm font-extrabold text-[#0369A1]">Add Book (PDF)</h2>
+            <input id="pTitle" placeholder="Title" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="pClass" placeholder="Class" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+              <input id="pSub" placeholder="Subject" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+            </div>
+            <input id="pLink" placeholder="https://..." class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+            <button onclick="createBook()" class="w-full bg-[#0284C7] text-white font-bold py-2.5 rounded-2xl text-xs">Add Book</button>
+          </div>
+
+          <div id="masterPanel" class="hidden cloud-card border-rose-200 rounded-3xl p-4 space-y-2">
+            <h2 class="text-sm font-extrabold text-[#EF4444]">Sub-Admins (MASTER_ADMIN)</h2>
+            <input id="saId" placeholder="Sub-Admin ID" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+            <input id="saName" placeholder="Name" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+            <input id="saPass" placeholder="Password" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+            <button onclick="createSubAdmin()" class="w-full bg-[#EF4444] text-white font-bold py-2.5 rounded-2xl text-xs">Create Sub-Admin</button>
+            <div id="saList" class="space-y-1.5 pt-1"></div>
+          </div>
+        </div>
+
+        <div id="teacherPanel" class="hidden space-y-4">
+          <div class="cloud-card rounded-3xl p-4 space-y-2">
+            <h2 class="text-sm font-extrabold text-[#0369A1]">Add Student</h2>
+            <input id="stAdm" placeholder="Admission No." class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+            <input id="stName" placeholder="Full Name" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+            <div class="grid grid-cols-3 gap-2">
+              <input id="stClass" placeholder="Class" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-2 py-2 text-xs" />
+              <input id="stSec" placeholder="Sec" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-2 py-2 text-xs" />
+              <input id="stRoll" placeholder="Roll" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-2 py-2 text-xs" />
+            </div>
+            <input id="stDob" placeholder="DOB (DDMMYYYY)" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+            <button onclick="createStudent()" class="w-full bg-[#0284C7] text-white font-bold py-2.5 rounded-2xl text-xs">Create Student</button>
+          </div>
+
+          <div class="cloud-card rounded-3xl p-4 space-y-2">
+            <h2 class="text-sm font-extrabold text-[#0369A1]">Leaderboard Score</h2>
+            <input id="lExam" placeholder="Exam Name" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="lSid" placeholder="Student ID" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+              <input id="lName" placeholder="Student Name" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <input id="lClass" placeholder="Class" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-2 py-2 text-xs" />
+              <input id="lSec" placeholder="Sec" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-2 py-2 text-xs" />
+              <input id="lRoll" placeholder="Roll" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-2 py-2 text-xs" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="lTotal" type="number" placeholder="Total Marks" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+              <input id="lMax" type="number" placeholder="Max Marks" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
+            </div>
+            <button onclick="saveLeaderboard()" class="w-full bg-[#10B981] text-white font-bold py-2.5 rounded-2xl text-xs">Submit Score</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Nav -->
+  <nav id="dockNav" class="hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-sky-200">
+    <div class="max-w-md mx-auto grid grid-cols-4 text-center py-2.5 text-[11px] font-bold">
+      <button onclick="switchScreen('dashboard')" id="dockDashboard" class="text-[#0284C7]">Home</button>
+      <button onclick="switchScreen('guild')" id="dockGuild" class="text-slate-500">Your Guild</button>
+      <button onclick="switchScreen('ai')" id="dockAi" class="text-slate-500">AI Studio</button>
+      <button onclick="switchScreen('manage')" id="dockManage" class="text-slate-500">Manage</button>
+    </div>
+  </nav>
+
+  <script>
+    let authRole = 'student';
+    let userSession = null;
+    let cache = {};
+    let scannedRows = [];
+
+    function notify(text) {
+      const el = document.getElementById('bannerMsg');
+      el.textContent = text;
+      el.classList.remove('hidden');
+      clearTimeout(window._nt);
+      window._nt = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    async function postApi(payload) {
+      const res = await fetch(MYDAV_ENDPOINT, { method: 'POST', body: JSON.stringify(payload) });
+      return res.json();
+    }
+
+    function pickRole(role) {
+      authRole = role;
+      ['student', 'teacher', 'admin'].forEach(r => {
+        const btn = document.getElementById('roleBtn' + r[0].toUpperCase() + r.slice(1));
+        btn.className = r === role
+          ? 'py-2 text-xs font-bold rounded-xl bg-[#0284C7] text-white'
+          : 'py-2 text-xs font-bold rounded-xl text-slate-600';
+      });
+    }
+
+    async function submitAuth(e) {
+      e.preventDefault();
+      const id = document.getElementById('authId').value.trim();
+      const password = document.getElementById('authPass').value.trim();
+      const action = authRole === 'admin' ? 'login_admin' : authRole === 'teacher' ? 'login_teacher' : 'login_student';
+      const data = await postApi({ action, id, password });
+      if (!data.ok) return notify(data.error || 'Sign in failed');
+      userSession = { ...data, password };
+      localStorage.setItem('mydav_cloud_session', JSON.stringify(userSession));
+      bootPortal();
+    }
+
+    function signOutPortal() {
+      localStorage.removeItem('mydav_cloud_session');
+      location.reload();
+    }
+
+    function bootPortal() {
+      document.getElementById('authCard').classList.add('hidden');
+      ['portalRoot', 'dockNav', 'syncBtn', 'exitBtn'].forEach(id => document.getElementById(id).classList.remove('hidden'));
+      const isAdmin = userSession.role === 'master_admin' || userSession.role === 'admin';
+      const isTeacher = userSession.role === 'teacher';
+      document.getElementById('topSub').textContent = `${userSession.role.toUpperCase()} · ${userSession.name || userSession.id}`;
+      document.getElementById('heroRole').textContent = userSession.role.toUpperCase();
+      document.getElementById('heroName').textContent = userSession.name || userSession.id;
+      document.getElementById('heroClass').textContent = userSession.class ? `Class ${userSession.class}-${userSession.section || ''}` : (userSession.assigned_classes || 'DAV Khagaul');
+      document.getElementById('dockGuild').textContent = userSession.role === 'student' ? 'Your Guild' : 'Classes';
+      document.getElementById('dockManage').classList.toggle('hidden', !isAdmin && !isTeacher);
+      document.getElementById('manualAttBox').classList.toggle('hidden', !isAdmin && !isTeacher);
+      document.getElementById('noticeBox').classList.toggle('hidden', !isAdmin && !isTeacher);
+      document.getElementById('adminPanel').classList.toggle('hidden', !isAdmin);
+      document.getElementById('masterPanel').classList.toggle('hidden', userSession.role !== 'master_admin');
+      document.getElementById('teacherPanel').classList.toggle('hidden', !isTeacher);
+      document.getElementById('ocrSection').classList.toggle('hidden', !isTeacher);
+      renderProfile();
+      loadPortalData();
+    }
+
+    function renderProfile() {
+      const s = userSession;
+      const pairs = [
+        ['Name', s.name], ['ID', s.student_id || s.teacher_id || s.id],
+        ['Admission No.', s.admission_no], ['Class', s.class], ['Section', s.section],
+        ['Roll', s.roll], ['DOB', s.dob], ['Assigned Classes', s.assigned_classes], ['Added By', s.added_by],
+      ].filter(([, v]) => v !== undefined && String(v).trim() !== '');
+      document.getElementById('profileBox').innerHTML = `
+        <div class="text-xs font-extrabold text-[#0369A1]">Profile Details</div>
+        <div class="grid grid-cols-2 gap-2">
+          ${pairs.map(([k, v]) => `<div class="bg-[#F0F9FF] rounded-2xl p-2.5"><div class="text-[10px] text-slate-500">${k}</div><div class="text-xs font-bold break-all">${v}</div></div>`).join('')}
+        </div>`;
+    }
+
+    async function loadPortalData() {
+      const res = await fetch(`${MYDAV_ENDPOINT}?action=getall`);
+      cache = await res.json();
+      if (!cache.ok) return notify(cache.error || 'Sync failed');
+      const sid = userSession.student_id;
+      const att = (cache.attendance || []).filter(r => !sid || r.student_id === sid);
+      const present = att.filter(r => String(r.status).toUpperCase() === 'P').length;
+      const pct = att.length ? `${Math.round((present / att.length) * 100)}%` : '—';
+      document.getElementById('heroAtt').textContent = pct;
+      document.getElementById('tileAtt').textContent = att.length ? `${pct} Present` : 'Live tracker';
+      document.getElementById('tileBooks').textContent = `${(cache.pdfs || []).length} files`;
+      document.getElementById('tileHw').textContent = `${(cache.homework || []).length} tasks`;
+      renderLeaderboard();
+      renderNotices();
+      renderGuild();
+      renderSubAdmins();
+    }
+
+    function renderLeaderboard() {
+      const lb = cache.leaderboard || [];
+      const box = document.getElementById('lbContainer');
+      if (!lb.length) {
+        document.getElementById('lbTag').textContent = 'Burning';
+        box.innerHTML = `
+          <div class="py-5 text-center space-y-1.5">
+            <div class="text-5xl flame-anim">🔥</div>
+            <div class="text-sm font-extrabold text-[#EF4444]">Something is burning…</div>
+            <div class="text-xs text-slate-500">Leaderboard is empty. Waiting for latest exam marks.</div>
+          </div>`;
+        return;
+      }
+      const latest = lb[lb.length - 1].exam_name;
+      document.getElementById('lbTag').textContent = latest;
+      box.innerHTML = lb.filter(r => r.exam_name === latest)
+        .sort((a, b) => Number(b.total_marks) - Number(a.total_marks))
+        .map((r, i) => `<div class="flex justify-between bg-[#F0F9FF] rounded-2xl px-3 py-2 text-xs"><div><span class="font-extrabold text-[#0284C7] mr-2">#${i + 1}</span>${r.student_name || r.student_id}</div><div class="font-bold">${r.total_marks}/${r.max_marks || 100}</div></div>`).join('');
+    }
+
+    function renderNotices() {
+      const q = (document.getElementById('quickFilter')?.value || '').trim().toLowerCase();
+      const rows = (cache.notices || []).filter(n => !q || JSON.stringify(n).toLowerCase().includes(q));
+      document.getElementById('noticeContainer').innerHTML = rows.length ? rows.slice().reverse().map(n => `
+        <div class="bg-[#F0F9FF] rounded-2xl p-3 space-y-1">
+          <div class="flex justify-between gap-2">
+            <span class="text-xs font-extrabold text-[#0369A1]">${n.title}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${n.priority === 'Urgent' ? 'bg-rose-100 text-[#EF4444]' : 'bg-sky-100 text-[#0284C7]'}">${n.target_class || 'ALL'}</span>
+          </div>
+          <div class="text-xs text-slate-700">${n.body}</div>
+          ${n.attachment_url ? `<a href="${n.attachment_url}" target="_blank" class="inline-block text-[11px] font-bold text-[#0284C7] underline">Open Attachment</a>` : ''}
+        </div>`).join('') : '<div class="text-xs text-slate-400">No notices match.</div>';
+    }
+
+    function showModule(key) {
+      const map = { attendance: cache.attendance, marks: cache.marks, ptm: cache.ptm, books: cache.pdfs, photos: cache.photos, timetable: cache.timetable, homework: cache.homework };
+      const rows = map[key] || [];
+      document.getElementById('drawerTitle').textContent = key.toUpperCase();
+      document.getElementById('drawerList').innerHTML = rows.length ? rows.map(r => `<div class="bg-[#F0F9FF] rounded-xl p-2.5">${Object.entries(r).filter(([k]) => k !== '_row').map(([k, v]) => `<b>${k}:</b> ${v}`).join(' · ')}</div>`).join('') : '<div class="text-slate-400">No records yet.</div>';
+      document.getElementById('drawerBox').classList.remove('hidden');
+    }
+
+    function renderGuild() {
+      let rows = cache.students || [];
+      if (userSession.role === 'student') {
+        rows = rows.filter(s => String(s.class) === String(userSession.class) && String(s.section) === String(userSession.section));
+        document.getElementById('guildHeading').textContent = `Your Guild · Class ${userSession.class}-${userSession.section}`;
+      } else {
+        document.getElementById('guildHeading').textContent = 'Class Rosters';
+      }
+      const grouped = {};
+      rows.forEach(s => { const k = `${s.class}-${s.section}`; (grouped[k] = grouped[k] || []).push(s); });
+      document.getElementById('guildContainer').innerHTML = Object.keys(grouped).length ? Object.entries(grouped).map(([cls, list]) => `
+        <div class="bg-[#F0F9FF] rounded-2xl p-3 space-y-1.5">
+          <div class="text-xs font-extrabold text-[#0284C7]">Class ${cls} (${list.length})</div>
+          ${list.map(s => `<div class="text-xs border-t border-sky-200/80 pt-1.5"><b>${s.name}</b> <span class="text-slate-500">${s.id}</span><div class="text-[11px] text-slate-500">Adm: ${s.admission_no || '—'} · Roll: ${s.roll || '—'} · DOB: ${s.dob || '—'}</div></div>`).join('')}
+        </div>`).join('') : '<div class="text-xs text-slate-400">No guild members yet.</div>';
+    }
+
+    function renderSubAdmins() {
+      document.getElementById('saList').innerHTML = (cache.admins || []).map(a => `
+        <div class="flex justify-between items-center bg-[#F0F9FF] rounded-xl px-3 py-2 text-xs">
+          <span><b>${a.admin_id}</b> · ${a.name}</span>
+          <button onclick="removeSubAdmin('${a.admin_id}')" class="text-[#EF4444] font-bold">Delete</button>
+        </div>`).join('');
+    }
+
+    function switchScreen(name) {
+      ['dashboard', 'guild', 'ai', 'manage'].forEach(k => document.getElementById('tab-' + k).classList.toggle('hidden', k !== name));
+      const map = { dashboard: 'dockDashboard', guild: 'dockGuild', ai: 'dockAi', manage: 'dockManage' };
+      Object.entries(map).forEach(([k, id]) => document.getElementById(id).className = k === name ? 'text-[#0284C7]' : 'text-slate-500');
+    }
+
+    const readB64 = file => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = fail; r.readAsDataURL(file); });
+    const actorCreds = () => ({ actor_id: userSession.id || userSession.teacher_id, actor_password: userSession.password });
+
+    async function runDoubt() {
+      const r = await postApi({ action: 'ai_doubt', student_id: userSession.student_id || userSession.id, class: userSession.class || '', subject: aiSub.value, question: aiQ.value });
+      if (!r.ok) return notify(r.error);
+      aiOut.textContent = r.answer; aiOut.classList.remove('hidden');
+    }
+
+    async function runTestGen() {
+      const r = await postApi({ action: 'generate_custom_test', class: tgClass.value, subject: tgSub.value, topic: tgTopic.value, count: 5, mode: 'MCQ' });
+      if (!r.ok) return notify(r.error);
+      tgOut.innerHTML = (r.questions || []).map((q, i) => `<div class="bg-[#F0F9FF] rounded-2xl p-3 text-xs"><div class="font-bold">Q${i + 1}. ${q.q}</div><div class="text-[#10B981] font-bold mt-1">Answer: ${q.answer}</div></div>`).join('');
+    }
+
+    async function runOcr() {
+      const file = ocrPhoto.files[0];
+      if (!file) return notify('Select a register image');
+      const roster = (cache.students || []).filter(s => String(s.class).toUpperCase() === ocrClass.value.trim().toUpperCase() && String(s.section).toUpperCase() === ocrSec.value.trim().toUpperCase());
+      const r = await postApi({ action: 'scan_attendance_photo', image_base64: await readB64(file), mime_type: file.type, roster });
+      if (!r.ok) return notify(r.error);
+      scannedRows = r.rows || [];
+      ocrReview.innerHTML = scannedRows.map((x, i) => {
+        const low = Number(x.confidence || 0) < 0.8;
+        return `<div class="flex justify-between items-center rounded-xl px-3 py-2 text-xs border ${low ? 'bg-amber-50 border-[#F59E0B]' : 'bg-[#F0F9FF] border-sky-200'}"><span><b>${x.student_id}</b> ${low ? '<span class="text-[#F59E0B] font-bold">(Review)</span>' : ''}</span><select onchange="scannedRows[${i}].status=this.value" class="bg-white border rounded px-2 py-1"><option value="P" ${x.status === 'P' ? 'selected' : ''}>P</option><option value="A" ${x.status === 'A' ? 'selected' : ''}>A</option><option value="L" ${x.status === 'L' ? 'selected' : ''}>L</option></select></div>`;
+      }).join('');
+      commitOcrBtn.classList.toggle('hidden', !scannedRows.length);
+    }
+
+    async function commitOcr() {
+      if (!ocrDate.value) return notify('Select date');
+      for (const x of scannedRows) await postApi({ action: 'add_attendance', ...actorCreds(), date: ocrDate.value, student_id: x.student_id, status: x.status, remarks: 'OCR' });
+      notify('Attendance saved'); loadPortalData();
+    }
+
+    async function saveManualAtt() {
+      const sid = manSid.value.trim().toUpperCase();
+      if (!manDate.value || !sid) return notify('Date and Student ID required');
+      const r = await postApi({ action: 'update_attendance', ...actorCreds(), date: manDate.value, student_id: sid, status: manStatus.value, remarks: manNote.value.trim() || 'Manual' });
+      notify(r.ok ? (r.updated ? 'Attendance updated' : 'Attendance added') : r.error);
+      if (r.ok) loadPortalData();
+    }
+
+    async function publishNotice() {
+      const f = nFile.files[0];
+      const r = await postApi({ action: 'add_notice', ...actorCreds(), title: nTitle.value, body: nBody.value, target_class: nClass.value || 'ALL', priority: nPrio.value, file_name: f ? f.name : '', mime_type: f ? f.type : '', file_base64: f ? await readB64(f) : '' });
+      notify(r.ok ? 'Notice published' : r.error); if (r.ok) loadPortalData();
+    }
+
+    async function createTeacher() { const r = await postApi({ action: 'add_teacher', ...actorCreds(), teacher_id: tCode.value, name: tFullName.value, password: tSecret.value, assigned_classes: tScope.value }); notify(r.ok ? 'Teacher saved' : r.error); if (r.ok) loadPortalData(); }
+    async function createBook() { const r = await postApi({ action: 'add_pdf', ...actorCreds(), title: pTitle.value, class: pClass.value, subject: pSub.value, url: pLink.value }); notify(r.ok ? 'Book added' : r.error); if (r.ok) loadPortalData(); }
+    async function createSubAdmin() { const r = await postApi({ action: 'add_admin', ...actorCreds(), admin_id: saId.value, name: saName.value, password: saPass.value }); notify(r.ok ? 'Sub-admin created' : r.error); if (r.ok) loadPortalData(); }
+    async function removeSubAdmin(target_admin_id) { const r = await postApi({ action: 'delete_admin', ...actorCreds(), target_admin_id }); notify(r.ok ? 'Deleted' : r.error); if (r.ok) loadPortalData(); }
+    async function createStudent() { const r = await postApi({ action: 'add_student', ...actorCreds(), admission_no: stAdm.value, name: stName.value, class: stClass.value, section: stSec.value, roll: stRoll.value, dob: stDob.value }); notify(r.ok ? `Created ${r.student_id}` : r.error); if (r.ok) loadPortalData(); }
+    async function saveLeaderboard() { const r = await postApi({ action: 'add_leaderboard', ...actorCreds(), exam_name: lExam.value, student_id: lSid.value, student_name: lName.value, class: lClass.value, section: lSec.value, roll: lRoll.value, total_marks: lTotal.value, max_marks: lMax.value }); notify(r.ok ? 'Score saved' : r.error); if (r.ok) loadPortalData(); }
+
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    const savedSession = localStorage.getItem('mydav_cloud_session');
+    if (savedSession) { userSession = JSON.parse(savedSession); bootPortal(); }
+  </script>
+</body>
+</html>
