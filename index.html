@@ -8,570 +8,666 @@
   <title>myDAV — DAV Public School, Khagaul</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    :root {
-      --sky-base: #F0F9FF;
-      --sky-soft: #E0F2FE;
-      --sky-mid: #BAE6FD;
-      --cyan-rich: #0284C7;
-      --blue-deep: #0369A1;
-      --green-ok: #10B981;
-      --amber-warn: #F59E0B;
-      --coral-alert: #EF4444;
-    }
     body {
       color: #0F172A;
       background:
-        radial-gradient(circle at 15% 12%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0) 34%),
-        radial-gradient(circle at 86% 22%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 38%),
-        linear-gradient(180deg, #BAE6FD 0%, #E0F2FE 36%, #F0F9FF 100%);
+        radial-gradient(circle at 12% 10%, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0) 35%),
+        radial-gradient(circle at 88% 18%, rgba(255,255,255,0.88) 0%, rgba(255,255,255,0) 38%),
+        linear-gradient(180deg, #BAE6FD 0%, #E0F2FE 42%, #F0F9FF 100%);
       background-attachment: fixed;
     }
-    .cloud-grid {
+    .blueprint {
       background-image:
-        linear-gradient(to right, rgba(2, 132, 199, 0.06) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(2, 132, 199, 0.06) 1px, transparent 1px);
+        linear-gradient(to right, rgba(2,132,199,0.07) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(2,132,199,0.07) 1px, transparent 1px);
       background-size: 28px 28px;
     }
-    .cloud-card {
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(186, 230, 253, 0.95);
-      box-shadow: 0 10px 26px -14px rgba(3, 105, 161, 0.25);
+    .glass-card {
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(186,230,253,0.95);
+      box-shadow: 0 10px 28px -16px rgba(3,105,161,0.28);
     }
     @keyframes flamePulse {
-      0%, 100% { transform: scale(1) translateY(0); filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.55)); }
-      50% { transform: scale(1.09) translateY(-3px); filter: drop-shadow(0 0 18px rgba(239, 68, 68, 0.78)); }
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 10px rgba(245,158,11,0.5)); }
+      50% { transform: scale(1.08) translateY(-3px); filter: drop-shadow(0 0 18px rgba(239,68,68,0.8)); }
     }
     .flame-anim { animation: flamePulse 1.5s ease-in-out infinite; }
   </style>
 </head>
-<body class="min-h-screen cloud-grid pb-24">
+<body class="min-h-screen blueprint">
   <script>
-    const MYDAV_ENDPOINT = 'https://script.google.com/macros/s/AKfycbx-uo--SKi13SiTd89OjG7NbfJSVpY1bOmxfZmmjq5KhOWX73qYiGk3v_Ivm8_wuzTwGA/exec';
+    const API = 'https://script.google.com/macros/s/AKfycbx-uo--SKi13SiTd89OjG7NbfJSVpY1bOmxfZmmjq5KhOWX73qYiGk3v_Ivm8_wuzTwGA/exec';
+    const ALL_CLASSES = ['1','2','3','4','5','6','7','8','9','10','11','12'];
+    const FALLBACK_SUBJECTS = ['Mathematics', 'Science', 'Physics', 'Chemistry', 'Biology', 'English', 'Hindi', 'Sanskrit', 'Social Science', 'EVS', 'Computer Science'];
+    let SYLLABUS = {};
   </script>
 
-  <!-- Cloud Top Bar -->
-  <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-sky-200/80 px-4 py-3">
-    <div class="max-w-md mx-auto flex items-center justify-between gap-2">
+  <div id="toast" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-[100] bg-[#0369A1] text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg"></div>
+
+  <section id="welcomeView" class="min-h-screen flex flex-col">
+    <header class="max-w-6xl w-full mx-auto px-5 py-4 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#0284C7] to-[#38BDF8] text-white font-black text-sm flex items-center justify-center shadow">
-          DAV
-        </div>
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#0284C7] to-[#38BDF8] text-white font-black flex items-center justify-center shadow">DAV</div>
         <div>
-          <div class="text-base font-extrabold leading-tight text-[#0284C7]">my<span class="text-[#0369A1]">DAV</span></div>
-          <div id="topSub" class="text-[10px] text-slate-600">DAV Public School, Khagaul</div>
+          <div class="text-lg font-extrabold text-[#0284C7] leading-tight">my<span class="text-[#0369A1]">DAV</span></div>
+          <div class="text-[11px] text-slate-600">DAV Public School, Khagaul</div>
         </div>
       </div>
-      <div class="flex items-center gap-1.5">
-        <button id="syncBtn" onclick="loadPortalData()" class="hidden text-xs font-semibold bg-[#E0F2FE] text-[#0369A1] px-3 py-1.5 rounded-xl border border-sky-200">Sync</button>
-        <button id="exitBtn" onclick="signOutPortal()" class="hidden text-xs font-semibold bg-rose-50 text-[#EF4444] px-3 py-1.5 rounded-xl border border-rose-200">Exit</button>
+      <button onclick="openAuth()" class="bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-bold px-4 py-2 rounded-xl shadow">Sign In</button>
+    </header>
+
+    <main class="max-w-6xl w-full mx-auto px-5 py-10 grid md:grid-cols-2 gap-8 items-center flex-1">
+      <div class="space-y-5">
+        <span class="inline-block text-[11px] font-bold bg-white/90 text-[#0284C7] border border-sky-200 px-3 py-1 rounded-full shadow-sm">Bright Sky Cloud School Portal</span>
+        <h1 class="text-4xl md:text-5xl font-black text-[#0369A1] leading-tight">One portal for <span class="text-[#0284C7]">Students</span>, <span class="text-[#06B6D4]">Teachers</span> &amp; Admins.</h1>
+        <p class="text-sm text-slate-600 max-w-lg">Track live attendance, browse class-wise and subject-wise Books (PDF), publish notices, manage rosters, scan attendance registers, use Doubt Solver, and run Custom Test Generator across Classes 1–12.</p>
+        <div class="flex flex-wrap gap-3">
+          <button onclick="openAuth('student')" class="bg-gradient-to-r from-[#0284C7] to-[#06B6D4] text-white text-sm font-bold px-5 py-3 rounded-2xl shadow">Student Login</button>
+          <button onclick="openAuth('teacher')" class="glass-card text-[#0369A1] text-sm font-bold px-5 py-3 rounded-2xl">Teacher Login</button>
+          <button onclick="openAuth('admin')" class="glass-card text-[#0369A1] text-sm font-bold px-5 py-3 rounded-2xl">Admin Login</button>
+        </div>
       </div>
-    </div>
-  </header>
 
-  <div id="bannerMsg" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-[#0369A1] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg"></div>
+      <div class="glass-card rounded-3xl p-5 grid grid-cols-2 gap-3">
+        <div class="bg-[#F0F9FF] rounded-2xl p-4"><div class="text-xs font-extrabold text-[#0369A1]">Books Library</div><div class="text-[11px] text-slate-500 mt-1">Sorted Class-wise &amp; Subject-wise</div></div>
+        <div class="bg-[#F0F9FF] rounded-2xl p-4"><div class="text-xs font-extrabold text-[#0369A1]">Custom Test Generator</div><div class="text-[11px] text-slate-500 mt-1">Classes 1–12 Chapters</div></div>
+        <div class="bg-[#F0F9FF] rounded-2xl p-4"><div class="text-xs font-extrabold text-[#10B981]">Doubt Solver</div><div class="text-[11px] text-slate-500 mt-1">Subject &amp; Class Aware</div></div>
+        <div class="bg-[#F0F9FF] rounded-2xl p-4"><div class="text-xs font-extrabold text-[#F59E0B]">Attendance Tools</div><div class="text-[11px] text-slate-500 mt-1">Photo OCR + Manual Upsert</div></div>
+      </div>
+    </main>
+  </section>
 
-  <main class="max-w-md mx-auto px-4 pt-4 space-y-4">
-    <!-- Auth Card -->
-    <section id="authCard" class="cloud-card rounded-3xl p-5 space-y-4">
+  <section id="authView" class="hidden fixed inset-0 z-50 bg-sky-950/35 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl w-full max-w-sm p-6 space-y-4">
       <div class="flex items-center justify-between">
         <div>
-          <h1 class="text-lg font-extrabold text-[#0369A1]">Cloud Portal Sign In</h1>
-          <p class="text-xs text-slate-500">Student · Teacher · Admin</p>
+          <h2 class="text-lg font-extrabold text-[#0369A1]">Sign in to myDAV</h2>
+          <p class="text-xs text-slate-500">Choose your account role</p>
         </div>
-        <span class="text-[10px] font-bold uppercase tracking-wide bg-sky-100 text-[#0284C7] px-2.5 py-1 rounded-full">Sky PWA</span>
+        <button onclick="closeAuth()" class="text-xs font-bold text-slate-500">Close</button>
       </div>
-
       <div class="grid grid-cols-3 gap-1.5 bg-[#F0F9FF] p-1 rounded-2xl border border-sky-200">
-        <button type="button" onclick="pickRole('student')" id="roleBtnStudent" class="py-2 text-xs font-bold rounded-xl bg-[#0284C7] text-white">Student</button>
-        <button type="button" onclick="pickRole('teacher')" id="roleBtnTeacher" class="py-2 text-xs font-bold rounded-xl text-slate-600">Teacher</button>
-        <button type="button" onclick="pickRole('admin')" id="roleBtnAdmin" class="py-2 text-xs font-bold rounded-xl text-slate-600">Admin</button>
+        <button type="button" onclick="setRole('student')" id="rStudent" class="py-2 text-xs font-bold rounded-xl bg-[#0284C7] text-white">Student</button>
+        <button type="button" onclick="setRole('teacher')" id="rTeacher" class="py-2 text-xs font-bold rounded-xl text-slate-600">Teacher</button>
+        <button type="button" onclick="setRole('admin')" id="rAdmin" class="py-2 text-xs font-bold rounded-xl text-slate-600">Admin</button>
       </div>
-
-      <form onsubmit="submitAuth(event)" class="space-y-3">
-        <input id="authId" required placeholder="ID (e.g. #2611A or MASTER_ADMIN)" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3.5 py-2.5 text-sm outline-none focus:border-[#0284C7]" />
-        <input id="authPass" type="password" required placeholder="Password" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3.5 py-2.5 text-sm outline-none focus:border-[#0284C7]" />
-        <button type="submit" class="w-full bg-gradient-to-r from-[#0284C7] to-[#06B6D4] text-white font-bold py-2.5 rounded-2xl text-sm shadow">Open myDAV</button>
+      <form onsubmit="doLogin(event)" class="space-y-3">
+        <input id="lId" required placeholder="ID (e.g. #2611A or MASTER_ADMIN)" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3.5 py-2.5 text-sm outline-none focus:border-[#0284C7]" />
+        <input id="lPass" type="password" required placeholder="Password" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3.5 py-2.5 text-sm outline-none focus:border-[#0284C7]" />
+        <button type="submit" class="w-full bg-gradient-to-r from-[#0284C7] to-[#06B6D4] text-white font-bold py-2.5 rounded-2xl text-sm shadow">Continue</button>
       </form>
-    </section>
-
-    <!-- Portal -->
-    <section id="portalRoot" class="hidden space-y-4">
-      <!-- TAB: DASHBOARD -->
-      <div id="tab-dashboard" class="space-y-4">
-        <div class="rounded-3xl p-4 text-white bg-gradient-to-r from-[#0284C7] via-[#06B6D4] to-[#38BDF8] shadow-md flex items-center justify-between">
-          <div>
-            <div class="text-[11px] opacity-90">Welcome, <span id="heroRole">Student</span></div>
-            <div id="heroName" class="text-base font-extrabold">DAV Member</div>
-            <div id="heroClass" class="text-xs opacity-95">Class —</div>
-          </div>
-          <div class="bg-white/20 backdrop-blur rounded-2xl px-3 py-2 text-right">
-            <div class="text-[10px] opacity-90">Attendance</div>
-            <div id="heroAtt" class="text-sm font-black">—</div>
-          </div>
-        </div>
-
-        <input id="quickFilter" oninput="renderNotices()" placeholder="Search notices, subjects, or classes..." class="w-full cloud-card rounded-2xl px-4 py-2.5 text-xs outline-none focus:border-[#0284C7]" />
-
-        <!-- 2x4 Module Grid -->
-        <div class="grid grid-cols-2 gap-3">
-          <button onclick="showModule('attendance')" class="cloud-card rounded-2xl p-3.5 text-left hover:border-[#0284C7]">
-            <div class="text-xs font-extrabold text-[#0369A1]">Attendance</div>
-            <div id="tileAtt" class="text-[11px] text-[#10B981] font-semibold mt-0.5">Live tracker</div>
-          </button>
-          <button onclick="showModule('marks')" class="cloud-card rounded-2xl p-3.5 text-left hover:border-[#0284C7]">
-            <div class="text-xs font-extrabold text-[#0369A1]">Exam Marks</div>
-            <div class="text-[11px] text-[#F59E0B] font-semibold mt-0.5">Term scores</div>
-          </button>
-          <button onclick="showModule('ptm')" class="cloud-card rounded-2xl p-3.5 text-left hover:border-[#0284C7]">
-            <div class="text-xs font-extrabold text-[#0369A1]">PTM Details</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">Meeting slots</div>
-          </button>
-          <button onclick="showModule('books')" class="cloud-card rounded-2xl p-3.5 text-left hover:border-[#0284C7]">
-            <div class="text-xs font-extrabold text-[#0369A1]">Books (PDF)</div>
-            <div id="tileBooks" class="text-[11px] text-slate-500 mt-0.5">0 files</div>
-          </button>
-          <button onclick="switchScreen('ai')" class="cloud-card rounded-2xl p-3.5 text-left hover:border-[#0284C7]">
-            <div class="text-xs font-extrabold text-[#0369A1]">Custom Tests</div>
-            <div class="text-[11px] text-[#0284C7] font-semibold mt-0.5">AI Builder</div>
-          </button>
-          <button onclick="showModule('photos')" class="cloud-card rounded-2xl p-3.5 text-left hover:border-[#0284C7]">
-            <div class="text-xs font-extrabold text-[#0369A1]">Photos &amp; Events</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">School gallery</div>
-          </button>
-          <button onclick="showModule('timetable')" class="cloud-card rounded-2xl p-3.5 text-left hover:border-[#0284C7]">
-            <div class="text-xs font-extrabold text-[#0369A1]">Timetable</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">Period chart</div>
-          </button>
-          <button onclick="showModule('homework')" class="cloud-card rounded-2xl p-3.5 text-left hover:border-[#0284C7]">
-            <div class="text-xs font-extrabold text-[#0369A1]">Homework</div>
-            <div id="tileHw" class="text-[11px] text-slate-500 mt-0.5">0 tasks</div>
-          </button>
-        </div>
-
-        <!-- Quick AI Banner -->
-        <div class="rounded-3xl p-4 bg-gradient-to-r from-[#0369A1] to-[#06B6D4] text-white flex items-center justify-between shadow">
-          <div>
-            <div class="text-sm font-extrabold">Quick AI Test Generator</div>
-            <div class="text-[11px] opacity-95">Chapter MCQs &amp; doubt solver</div>
-          </div>
-          <button onclick="switchScreen('ai')" class="bg-white text-[#0369A1] text-xs font-extrabold px-3.5 py-2 rounded-xl">Launch</button>
-        </div>
-
-        <!-- Leaderboard -->
-        <div class="cloud-card rounded-3xl p-4 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-extrabold text-[#0369A1]">Leaderboard</h2>
-            <span id="lbTag" class="text-[11px] font-bold text-[#F59E0B]"></span>
-          </div>
-          <div id="lbContainer"></div>
-        </div>
-
-        <!-- Notices -->
-        <div class="cloud-card rounded-3xl p-4 space-y-2.5">
-          <h2 class="text-sm font-extrabold text-[#0369A1]">Notices &amp; Circulars</h2>
-          <div id="noticeContainer" class="space-y-2"></div>
-        </div>
-
-        <!-- Drawer -->
-        <div id="drawerBox" class="hidden cloud-card rounded-3xl p-4 space-y-2">
-          <div class="flex items-center justify-between">
-            <h3 id="drawerTitle" class="text-sm font-extrabold text-[#0369A1]"></h3>
-            <button onclick="document.getElementById('drawerBox').classList.add('hidden')" class="text-xs font-semibold text-slate-500">Close</button>
-          </div>
-          <div id="drawerList" class="space-y-1.5 text-xs"></div>
-        </div>
-
-        <!-- Profile -->
-        <div id="profileBox" class="cloud-card rounded-3xl p-4 space-y-2"></div>
-      </div>
-
-      <!-- TAB: YOUR GUILD -->
-      <div id="tab-guild" class="hidden space-y-3">
-        <div class="cloud-card rounded-3xl p-4 space-y-3">
-          <h2 id="guildHeading" class="text-sm font-extrabold text-[#0369A1]">Your Guild</h2>
-          <div id="guildContainer" class="space-y-2"></div>
-        </div>
-      </div>
-
-      <!-- TAB: AI STUDIO -->
-      <div id="tab-ai" class="hidden space-y-4">
-        <div class="cloud-card rounded-3xl p-4 space-y-2.5">
-          <h2 class="text-sm font-extrabold text-[#0284C7]">AI Doubt Solver</h2>
-          <input id="aiSub" placeholder="Subject (e.g. Maths)" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-          <textarea id="aiQ" rows="3" placeholder="Type your doubt..." class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs"></textarea>
-          <button onclick="runDoubt()" class="w-full bg-[#0284C7] text-white font-bold py-2.5 rounded-2xl text-xs">Solve Doubt</button>
-          <div id="aiOut" class="hidden bg-[#F0F9FF] border border-sky-200 rounded-2xl p-3 text-xs whitespace-pre-wrap"></div>
-        </div>
-
-        <div class="cloud-card rounded-3xl p-4 space-y-2.5">
-          <h2 class="text-sm font-extrabold text-[#0369A1]">Custom Test Generator</h2>
-          <div class="grid grid-cols-2 gap-2">
-            <input id="tgClass" placeholder="Class" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-            <input id="tgSub" placeholder="Subject" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-          </div>
-          <input id="tgTopic" placeholder="Chapter / Topic" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-          <button onclick="runTestGen()" class="w-full bg-[#06B6D4] text-white font-bold py-2.5 rounded-2xl text-xs">Generate Test</button>
-          <div id="tgOut" class="space-y-2"></div>
-        </div>
-
-        <div id="ocrSection" class="hidden cloud-card rounded-3xl p-4 space-y-2.5">
-          <h2 class="text-sm font-extrabold text-[#10B981]">Attendance Register OCR</h2>
-          <div class="grid grid-cols-3 gap-2">
-            <input id="ocrDate" type="date" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-2 py-2 text-xs" />
-            <input id="ocrClass" placeholder="Class" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-2 py-2 text-xs" />
-            <input id="ocrSec" placeholder="Sec" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-2 py-2 text-xs" />
-          </div>
-          <input id="ocrPhoto" type="file" accept="image/*" class="text-xs" />
-          <button onclick="runOcr()" class="w-full bg-[#10B981] text-white font-bold py-2.5 rounded-2xl text-xs">Scan Register</button>
-          <div id="ocrReview" class="space-y-1.5"></div>
-          <button id="commitOcrBtn" onclick="commitOcr()" class="hidden w-full bg-[#0369A1] text-white font-bold py-2.5 rounded-2xl text-xs">Save Scanned Attendance</button>
-        </div>
-      </div>
-
-      <!-- TAB: MANAGE -->
-      <div id="tab-manage" class="hidden space-y-4">
-        <div id="manualAttBox" class="hidden cloud-card rounded-3xl p-4 space-y-2">
-          <h2 class="text-sm font-extrabold text-[#10B981]">Manual Attendance (Add / Edit)</h2>
-          <div class="grid grid-cols-2 gap-2">
-            <input id="manDate" type="date" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-            <input id="manSid" placeholder="Student ID (#2611A)" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <select id="manStatus" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs">
-              <option value="P">Present (P)</option>
-              <option value="A">Absent (A)</option>
-              <option value="L">Late (L)</option>
-            </select>
-            <input id="manNote" placeholder="Remarks" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-          </div>
-          <button onclick="saveManualAtt()" class="w-full bg-[#10B981] text-white font-bold py-2.5 rounded-2xl text-xs">Save / Update Attendance</button>
-        </div>
-
-        <div id="noticeBox" class="hidden cloud-card rounded-3xl p-4 space-y-2">
-          <h2 class="text-sm font-extrabold text-[#0369A1]">Publish Notice</h2>
-          <input id="nTitle" placeholder="Title" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-          <textarea id="nBody" rows="2" placeholder="Notice body..." class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs"></textarea>
-          <div class="grid grid-cols-2 gap-2">
-            <input id="nClass" placeholder="ALL or 8-A" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-            <select id="nPrio" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs">
-              <option value="Normal">Normal</option>
-              <option value="Urgent">Urgent</option>
-            </select>
-          </div>
-          <input id="nFile" type="file" class="text-xs" />
-          <button onclick="publishNotice()" class="w-full bg-[#0284C7] text-white font-bold py-2.5 rounded-2xl text-xs">Publish Notice</button>
-        </div>
-
-        <div id="adminPanel" class="hidden space-y-4">
-          <div class="cloud-card rounded-3xl p-4 space-y-2">
-            <h2 class="text-sm font-extrabold text-[#0369A1]">Add Teacher</h2>
-            <input id="tCode" placeholder="Teacher ID" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-            <input id="tFullName" placeholder="Full Name" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-            <input id="tSecret" placeholder="Password" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-            <input id="tScope" placeholder="Classes (e.g. 8-A, 9-B)" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-            <button onclick="createTeacher()" class="w-full bg-[#0284C7] text-white font-bold py-2.5 rounded-2xl text-xs">Save Teacher</button>
-          </div>
-
-          <div class="cloud-card rounded-3xl p-4 space-y-2">
-            <h2 class="text-sm font-extrabold text-[#0369A1]">Add Book (PDF)</h2>
-            <input id="pTitle" placeholder="Title" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-            <div class="grid grid-cols-2 gap-2">
-              <input id="pClass" placeholder="Class" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-              <input id="pSub" placeholder="Subject" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-            </div>
-            <input id="pLink" placeholder="https://..." class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-            <button onclick="createBook()" class="w-full bg-[#0284C7] text-white font-bold py-2.5 rounded-2xl text-xs">Add Book</button>
-          </div>
-
-          <div id="masterPanel" class="hidden cloud-card border-rose-200 rounded-3xl p-4 space-y-2">
-            <h2 class="text-sm font-extrabold text-[#EF4444]">Sub-Admins (MASTER_ADMIN)</h2>
-            <input id="saId" placeholder="Sub-Admin ID" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-            <input id="saName" placeholder="Name" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-            <input id="saPass" placeholder="Password" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-            <button onclick="createSubAdmin()" class="w-full bg-[#EF4444] text-white font-bold py-2.5 rounded-2xl text-xs">Create Sub-Admin</button>
-            <div id="saList" class="space-y-1.5 pt-1"></div>
-          </div>
-        </div>
-
-        <div id="teacherPanel" class="hidden space-y-4">
-          <div class="cloud-card rounded-3xl p-4 space-y-2">
-            <h2 class="text-sm font-extrabold text-[#0369A1]">Add Student</h2>
-            <input id="stAdm" placeholder="Admission No." class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-            <input id="stName" placeholder="Full Name" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-            <div class="grid grid-cols-3 gap-2">
-              <input id="stClass" placeholder="Class" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-2 py-2 text-xs" />
-              <input id="stSec" placeholder="Sec" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-2 py-2 text-xs" />
-              <input id="stRoll" placeholder="Roll" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-2 py-2 text-xs" />
-            </div>
-            <input id="stDob" placeholder="DOB (DDMMYYYY)" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-            <button onclick="createStudent()" class="w-full bg-[#0284C7] text-white font-bold py-2.5 rounded-2xl text-xs">Create Student</button>
-          </div>
-
-          <div class="cloud-card rounded-3xl p-4 space-y-2">
-            <h2 class="text-sm font-extrabold text-[#0369A1]">Leaderboard Score</h2>
-            <input id="lExam" placeholder="Exam Name" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-            <div class="grid grid-cols-2 gap-2">
-              <input id="lSid" placeholder="Student ID" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-              <input id="lName" placeholder="Student Name" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-            </div>
-            <div class="grid grid-cols-3 gap-2">
-              <input id="lClass" placeholder="Class" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-2 py-2 text-xs" />
-              <input id="lSec" placeholder="Sec" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-2 py-2 text-xs" />
-              <input id="lRoll" placeholder="Roll" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-2 py-2 text-xs" />
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <input id="lTotal" type="number" placeholder="Total Marks" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-              <input id="lMax" type="number" placeholder="Max Marks" class="bg-[#F0F9FF] border border-sky-200 rounded-2xl px-3 py-2 text-xs" />
-            </div>
-            <button onclick="saveLeaderboard()" class="w-full bg-[#10B981] text-white font-bold py-2.5 rounded-2xl text-xs">Submit Score</button>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- Bottom Nav -->
-  <nav id="dockNav" class="hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-sky-200">
-    <div class="max-w-md mx-auto grid grid-cols-4 text-center py-2.5 text-[11px] font-bold">
-      <button onclick="switchScreen('dashboard')" id="dockDashboard" class="text-[#0284C7]">Home</button>
-      <button onclick="switchScreen('guild')" id="dockGuild" class="text-slate-500">Your Guild</button>
-      <button onclick="switchScreen('ai')" id="dockAi" class="text-slate-500">AI Studio</button>
-      <button onclick="switchScreen('manage')" id="dockManage" class="text-slate-500">Manage</button>
     </div>
-  </nav>
+  </section>
+
+  <div id="appShell" class="hidden min-h-screen flex">
+    <aside id="sidebar" class="fixed md:sticky top-0 left-0 z-40 h-screen w-64 bg-white/95 backdrop-blur border-r border-sky-200 flex flex-col transform -translate-x-full md:translate-x-0 transition-transform">
+      <div class="p-4 border-b border-sky-100 flex items-center justify-between">
+        <div>
+          <div class="text-lg font-extrabold text-[#0284C7]">my<span class="text-[#0369A1]">DAV</span></div>
+          <div id="sideRoleTag" class="text-[10px] font-bold uppercase tracking-wider text-slate-500"></div>
+        </div>
+        <button onclick="toggleSidebar()" class="md:hidden text-xs font-bold text-slate-500">✕</button>
+      </div>
+      <nav id="sideNav" class="flex-1 overflow-y-auto p-3 space-y-1 text-xs font-bold"></nav>
+      <div class="p-3 border-t border-sky-100 space-y-2">
+        <button onclick="syncData()" class="w-full bg-[#E0F2FE] text-[#0369A1] py-2 rounded-xl text-xs font-bold">Sync Sheet Data</button>
+        <button onclick="logout()" class="w-full bg-rose-50 text-[#EF4444] border border-rose-200 py-2 rounded-xl text-xs font-bold">Logout</button>
+      </div>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="sticky top-0 z-30 bg-white/85 backdrop-blur border-b border-sky-200 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleSidebar()" class="md:hidden bg-[#E0F2FE] text-[#0369A1] px-2.5 py-1.5 rounded-lg text-xs font-bold">☰</button>
+          <div>
+            <div id="pageTitle" class="text-sm font-extrabold text-[#0369A1]">Dashboard</div>
+            <div id="userSubtitle" class="text-[11px] text-slate-500"></div>
+          </div>
+        </div>
+        <button onclick="syncData()" class="text-xs font-bold bg-[#E0F2FE] text-[#0369A1] px-3 py-1.5 rounded-xl">Sync</button>
+      </header>
+
+      <main id="workspace" class="p-4 md:p-6 max-w-5xl w-full mx-auto space-y-4 pb-16"></main>
+    </div>
+  </div>
 
   <script>
-    let authRole = 'student';
-    let userSession = null;
-    let cache = {};
-    let scannedRows = [];
+    let loginRole = 'student';
+    let session = null;
+    let db = { admins: [], students: [], teachers: [], attendance: [], marks: [], ptm: [], homework: [], timetable: [], pdfs: [], photos: [], notices: [], leaderboard: [], doubts: [] };
+    let activePage = '';
+    let ocrRows = [];
 
-    function notify(text) {
-      const el = document.getElementById('bannerMsg');
-      el.textContent = text;
+    const toast = m => {
+      const el = document.getElementById('toast');
+      el.textContent = m;
       el.classList.remove('hidden');
-      clearTimeout(window._nt);
-      window._nt = setTimeout(() => el.classList.add('hidden'), 2800);
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.classList.add('hidden'), 3000);
+    };
+
+    const post = async payload => (await fetch(API, { method: 'POST', body: JSON.stringify(payload) })).json();
+    const creds = () => ({ actor_id: session.id || session.teacher_id, actor_password: session.password });
+    const toB64 = file => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = fail; r.readAsDataURL(file); });
+
+    async function loadSyllabus() {
+      try {
+        const r = await fetch('./syllabus.json', { cache: 'no-store' });
+        if (r.ok) SYLLABUS = await r.json();
+      } catch (_) {}
     }
 
-    async function postApi(payload) {
-      const res = await fetch(MYDAV_ENDPOINT, { method: 'POST', body: JSON.stringify(payload) });
-      return res.json();
-    }
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('-translate-x-full'); }
+    function openAuth(role) { document.getElementById('authView').classList.remove('hidden'); setRole(role || 'student'); }
+    function closeAuth() { document.getElementById('authView').classList.add('hidden'); }
 
-    function pickRole(role) {
-      authRole = role;
+    function setRole(role) {
+      loginRole = role;
       ['student', 'teacher', 'admin'].forEach(r => {
-        const btn = document.getElementById('roleBtn' + r[0].toUpperCase() + r.slice(1));
-        btn.className = r === role
-          ? 'py-2 text-xs font-bold rounded-xl bg-[#0284C7] text-white'
-          : 'py-2 text-xs font-bold rounded-xl text-slate-600';
+        document.getElementById('r' + r[0].toUpperCase() + r.slice(1)).className =
+          r === role ? 'py-2 text-xs font-bold rounded-xl bg-[#0284C7] text-white' : 'py-2 text-xs font-bold rounded-xl text-slate-600';
       });
     }
 
-    async function submitAuth(e) {
+    async function doLogin(e) {
       e.preventDefault();
-      const id = document.getElementById('authId').value.trim();
-      const password = document.getElementById('authPass').value.trim();
-      const action = authRole === 'admin' ? 'login_admin' : authRole === 'teacher' ? 'login_teacher' : 'login_student';
-      const data = await postApi({ action, id, password });
-      if (!data.ok) return notify(data.error || 'Sign in failed');
-      userSession = { ...data, password };
-      localStorage.setItem('mydav_cloud_session', JSON.stringify(userSession));
-      bootPortal();
+      const action = loginRole === 'admin' ? 'login_admin' : loginRole === 'teacher' ? 'login_teacher' : 'login_student';
+      const id = document.getElementById('lId').value.trim();
+      const password = document.getElementById('lPass').value.trim();
+      const res = await post({ action, id, password });
+      if (!res.ok) return toast(res.error || 'Login failed');
+      session = { ...res, password };
+      localStorage.setItem('mydav_v2_session', JSON.stringify(session));
+      closeAuth();
+      startShell();
     }
 
-    function signOutPortal() {
-      localStorage.removeItem('mydav_cloud_session');
-      location.reload();
+    function logout() { localStorage.removeItem('mydav_v2_session'); location.reload(); }
+
+    function getNavItems() {
+      if (session.role === 'master_admin' || session.role === 'admin') {
+        const items = [
+          { id: 'admin_overview', label: 'Admin Overview' },
+          { id: 'books_manage', label: 'Books Library (Class/Subject)' },
+          { id: 'teachers_manage', label: 'Teachers' },
+          { id: 'notices_manage', label: 'Notices & Circulars' },
+          { id: 'attendance_manual', label: 'Manual Attendance' },
+          { id: 'rosters', label: 'All Class Rosters' },
+        ];
+        if (session.role === 'master_admin') items.push({ id: 'subadmins', label: 'Sub-Admins' });
+        return items;
+      }
+      if (session.role === 'teacher') {
+        return [
+          { id: 'teacher_overview', label: 'Teacher Dashboard' },
+          { id: 'students_add', label: 'Add Student' },
+          { id: 'attendance_manual', label: 'Manual Attendance' },
+          { id: 'attendance_ocr', label: 'Attendance Photo OCR' },
+          { id: 'leaderboard_manage', label: 'Leaderboard Marks' },
+          { id: 'notices_manage', label: 'Post Class Notice' },
+          { id: 'books_view', label: 'Books Library' },
+          { id: 'rosters', label: 'My Classes' },
+        ];
+      }
+      return [
+        { id: 'student_home', label: 'Dashboard' },
+        { id: 'books_view', label: 'Books (Class/Subject)' },
+        { id: 'custom_test', label: 'Custom Test Generator' },
+        { id: 'doubt_solver', label: 'Doubt Solver' },
+        { id: 'guild', label: 'Your Guild' },
+        { id: 'leaderboard_view', label: 'Leaderboard' },
+        { id: 'notices_view', label: 'Notices' },
+        { id: 'profile', label: 'Profile' },
+      ];
     }
 
-    function bootPortal() {
-      document.getElementById('authCard').classList.add('hidden');
-      ['portalRoot', 'dockNav', 'syncBtn', 'exitBtn'].forEach(id => document.getElementById(id).classList.remove('hidden'));
-      const isAdmin = userSession.role === 'master_admin' || userSession.role === 'admin';
-      const isTeacher = userSession.role === 'teacher';
-      document.getElementById('topSub').textContent = `${userSession.role.toUpperCase()} · ${userSession.name || userSession.id}`;
-      document.getElementById('heroRole').textContent = userSession.role.toUpperCase();
-      document.getElementById('heroName').textContent = userSession.name || userSession.id;
-      document.getElementById('heroClass').textContent = userSession.class ? `Class ${userSession.class}-${userSession.section || ''}` : (userSession.assigned_classes || 'DAV Khagaul');
-      document.getElementById('dockGuild').textContent = userSession.role === 'student' ? 'Your Guild' : 'Classes';
-      document.getElementById('dockManage').classList.toggle('hidden', !isAdmin && !isTeacher);
-      document.getElementById('manualAttBox').classList.toggle('hidden', !isAdmin && !isTeacher);
-      document.getElementById('noticeBox').classList.toggle('hidden', !isAdmin && !isTeacher);
-      document.getElementById('adminPanel').classList.toggle('hidden', !isAdmin);
-      document.getElementById('masterPanel').classList.toggle('hidden', userSession.role !== 'master_admin');
-      document.getElementById('teacherPanel').classList.toggle('hidden', !isTeacher);
-      document.getElementById('ocrSection').classList.toggle('hidden', !isTeacher);
-      renderProfile();
-      loadPortalData();
+    function startShell() {
+      document.getElementById('welcomeView').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      document.getElementById('sideRoleTag').textContent = session.role.replace('_', ' ');
+      document.getElementById('userSubtitle').textContent = `${session.name || session.id}${session.class ? ` · Class ${session.class}-${session.section || ''}` : ''}`;
+      const nav = getNavItems();
+      activePage = nav[0].id;
+      renderSidebar();
+      syncData();
     }
 
-    function renderProfile() {
-      const s = userSession;
-      const pairs = [
-        ['Name', s.name], ['ID', s.student_id || s.teacher_id || s.id],
-        ['Admission No.', s.admission_no], ['Class', s.class], ['Section', s.section],
-        ['Roll', s.roll], ['DOB', s.dob], ['Assigned Classes', s.assigned_classes], ['Added By', s.added_by],
-      ].filter(([, v]) => v !== undefined && String(v).trim() !== '');
-      document.getElementById('profileBox').innerHTML = `
-        <div class="text-xs font-extrabold text-[#0369A1]">Profile Details</div>
-        <div class="grid grid-cols-2 gap-2">
-          ${pairs.map(([k, v]) => `<div class="bg-[#F0F9FF] rounded-2xl p-2.5"><div class="text-[10px] text-slate-500">${k}</div><div class="text-xs font-bold break-all">${v}</div></div>`).join('')}
-        </div>`;
+    function renderSidebar() {
+      const nav = getNavItems();
+      document.getElementById('sideNav').innerHTML = nav.map(item => `
+        <button onclick="go('${item.id}')" class="w-full text-left px-3 py-2.5 rounded-xl ${activePage === item.id ? 'bg-[#0284C7] text-white' : 'text-slate-700 hover:bg-[#E0F2FE]'}">
+          ${item.label}
+        </button>
+      `).join('');
     }
 
-    async function loadPortalData() {
-      const res = await fetch(`${MYDAV_ENDPOINT}?action=getall`);
-      cache = await res.json();
-      if (!cache.ok) return notify(cache.error || 'Sync failed');
-      const sid = userSession.student_id;
-      const att = (cache.attendance || []).filter(r => !sid || r.student_id === sid);
-      const present = att.filter(r => String(r.status).toUpperCase() === 'P').length;
-      const pct = att.length ? `${Math.round((present / att.length) * 100)}%` : '—';
-      document.getElementById('heroAtt').textContent = pct;
-      document.getElementById('tileAtt').textContent = att.length ? `${pct} Present` : 'Live tracker';
-      document.getElementById('tileBooks').textContent = `${(cache.pdfs || []).length} files`;
-      document.getElementById('tileHw').textContent = `${(cache.homework || []).length} tasks`;
-      renderLeaderboard();
-      renderNotices();
-      renderGuild();
-      renderSubAdmins();
+    function go(pageId) {
+      activePage = pageId;
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      renderSidebar();
+      renderPage();
     }
 
-    function renderLeaderboard() {
-      const lb = cache.leaderboard || [];
-      const box = document.getElementById('lbContainer');
-      if (!lb.length) {
-        document.getElementById('lbTag').textContent = 'Burning';
-        box.innerHTML = `
-          <div class="py-5 text-center space-y-1.5">
-            <div class="text-5xl flame-anim">🔥</div>
-            <div class="text-sm font-extrabold text-[#EF4444]">Something is burning…</div>
-            <div class="text-xs text-slate-500">Leaderboard is empty. Waiting for latest exam marks.</div>
-          </div>`;
+    async function syncData() {
+      const res = await fetch(`${API}?action=getall`);
+      const data = await res.json();
+      if (!data.ok) return toast(data.error || 'Sync failed');
+      db = data;
+      renderPage();
+    }
+
+    function groupBooksClassSubject(books) {
+      const sorted = books.slice().sort((a, b) => {
+        const ca = parseInt(String(a.class || '').replace(/\D/g, ''), 10) || 999;
+        const cb = parseInt(String(b.class || '').replace(/\D/g, ''), 10) || 999;
+        if (ca !== cb) return ca - cb;
+        const sa = String(a.subject || '').toLowerCase();
+        const sb = String(b.subject || '').toLowerCase();
+        if (sa !== sb) return sa.localeCompare(sb);
+        return String(a.title || '').toLowerCase().localeCompare(String(b.title || '').toLowerCase());
+      });
+      const tree = {};
+      sorted.forEach(b => {
+        const cKey = `Class ${String(b.class || 'General').trim()}`;
+        const sKey = String(b.subject || 'General').trim();
+        if (!tree[cKey]) tree[cKey] = {};
+        if (!tree[cKey][sKey]) tree[cKey][sKey] = [];
+        tree[cKey][sKey].push(b);
+      });
+      return tree;
+    }
+
+    function renderSortedBooksHtml(filterClass) {
+      const list = filterClass
+        ? (db.pdfs || []).filter(b => String(b.class).trim() === String(filterClass).trim())
+        : (db.pdfs || []);
+      if (!list.length) return `<div class="text-xs text-slate-500">No books uploaded for this filter yet.</div>`;
+      const tree = groupBooksClassSubject(list);
+      return Object.entries(tree).map(([clsLabel, subjects]) => `
+        <div class="glass-card rounded-3xl p-4 space-y-3">
+          <div class="text-sm font-extrabold text-[#0284C7]">${clsLabel}</div>
+          ${Object.entries(subjects).map(([sub, items]) => `
+            <div class="bg-[#F0F9FF] rounded-2xl p-3 space-y-2 border border-sky-100">
+              <div class="text-xs font-extrabold text-[#0369A1]">${sub} (${items.length})</div>
+              <div class="grid sm:grid-cols-2 gap-2">
+                ${items.map(b => `
+                  <a href="${b.url}" target="_blank" class="bg-white border border-sky-200 rounded-xl px-3 py-2 hover:border-[#0284C7] flex items-center justify-between text-xs">
+                    <span class="font-semibold text-slate-800 truncate">${b.title}</span>
+                    <span class="text-[#0284C7] font-bold ml-2">PDF ↗</span>
+                  </a>
+                `).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `).join('');
+    }
+
+    function getSubjectsForClass(cls) {
+      const obj = SYLLABUS[String(cls)];
+      return obj ? Object.keys(obj) : FALLBACK_SUBJECTS;
+    }
+
+    function getTopicsForClassSubject(cls, sub) {
+      const obj = SYLLABUS[String(cls)];
+      return (obj && obj[sub]) ? obj[sub] : [];
+    }
+
+    function renderPage() {
+      const ws = document.getElementById('workspace');
+      const navItem = getNavItems().find(n => n.id === activePage);
+      document.getElementById('pageTitle').textContent = navItem ? navItem.label : 'Dashboard';
+
+      if (activePage === 'admin_overview') {
+        ws.innerHTML = `
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div class="glass-card rounded-2xl p-4"><div class="text-[11px] text-slate-500">Students</div><div class="text-2xl font-black text-[#0284C7]">${db.students.length}</div></div>
+            <div class="glass-card rounded-2xl p-4"><div class="text-[11px] text-slate-500">Teachers</div><div class="text-2xl font-black text-[#0369A1]">${db.teachers.length}</div></div>
+            <div class="glass-card rounded-2xl p-4"><div class="text-[11px] text-slate-500">Books (PDF)</div><div class="text-2xl font-black text-[#10B981]">${db.pdfs.length}</div></div>
+            <div class="glass-card rounded-2xl p-4"><div class="text-[11px] text-slate-500">Notices</div><div class="text-2xl font-black text-[#F59E0B]">${db.notices.length}</div></div>
+          </div>
+          <div class="glass-card rounded-3xl p-4 flex flex-wrap gap-2">
+            <button onclick="go('books_manage')" class="bg-[#0284C7] text-white text-xs font-bold px-4 py-2 rounded-xl">Books Library (Class/Subject)</button>
+            <button onclick="go('teachers_manage')" class="bg-[#E0F2FE] text-[#0369A1] text-xs font-bold px-4 py-2 rounded-xl">Teachers</button>
+            <button onclick="go('notices_manage')" class="bg-[#E0F2FE] text-[#0369A1] text-xs font-bold px-4 py-2 rounded-xl">Notices &amp; Circulars</button>
+            <button onclick="go('attendance_manual')" class="bg-emerald-50 text-[#10B981] text-xs font-bold px-4 py-2 rounded-xl">Manual Attendance</button>
+          </div>
+        `;
         return;
       }
-      const latest = lb[lb.length - 1].exam_name;
-      document.getElementById('lbTag').textContent = latest;
-      box.innerHTML = lb.filter(r => r.exam_name === latest)
-        .sort((a, b) => Number(b.total_marks) - Number(a.total_marks))
-        .map((r, i) => `<div class="flex justify-between bg-[#F0F9FF] rounded-2xl px-3 py-2 text-xs"><div><span class="font-extrabold text-[#0284C7] mr-2">#${i + 1}</span>${r.student_name || r.student_id}</div><div class="font-bold">${r.total_marks}/${r.max_marks || 100}</div></div>`).join('');
-    }
 
-    function renderNotices() {
-      const q = (document.getElementById('quickFilter')?.value || '').trim().toLowerCase();
-      const rows = (cache.notices || []).filter(n => !q || JSON.stringify(n).toLowerCase().includes(q));
-      document.getElementById('noticeContainer').innerHTML = rows.length ? rows.slice().reverse().map(n => `
-        <div class="bg-[#F0F9FF] rounded-2xl p-3 space-y-1">
-          <div class="flex justify-between gap-2">
-            <span class="text-xs font-extrabold text-[#0369A1]">${n.title}</span>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${n.priority === 'Urgent' ? 'bg-rose-100 text-[#EF4444]' : 'bg-sky-100 text-[#0284C7]'}">${n.target_class || 'ALL'}</span>
+      if (activePage === 'books_manage') {
+        const upCls = window._bkCls || '8';
+        const upSubs = getSubjectsForClass(upCls);
+        ws.innerHTML = `
+          <div class="glass-card rounded-3xl p-5 space-y-3">
+            <div class="text-sm font-extrabold text-[#0369A1]">Upload Book (PDF) — Sorted by Class &amp; Subject</div>
+            <div class="grid md:grid-cols-2 gap-3">
+              <select id="bkClass" onchange="window._bkCls=this.value;renderPage()" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs font-semibold">
+                ${ALL_CLASSES.map(c => `<option value="${c}" ${c === upCls ? 'selected' : ''}>Class ${c}</option>`).join('')}
+              </select>
+              <select id="bkSubject" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs font-semibold">
+                ${upSubs.map(s => `<option value="${s}">${s}</option>`).join('')}
+              </select>
+              <input id="bkTitle" placeholder="Book Title (e.g. NCERT Maths Ch-1)" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+              <input id="bkUrl" placeholder="Google Drive / PDF URL" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+            </div>
+            <button onclick="addBook()" class="bg-[#0284C7] text-white text-xs font-bold px-5 py-2.5 rounded-xl">Save Book</button>
           </div>
-          <div class="text-xs text-slate-700">${n.body}</div>
-          ${n.attachment_url ? `<a href="${n.attachment_url}" target="_blank" class="inline-block text-[11px] font-bold text-[#0284C7] underline">Open Attachment</a>` : ''}
-        </div>`).join('') : '<div class="text-xs text-slate-400">No notices match.</div>';
-    }
-
-    function showModule(key) {
-      const map = { attendance: cache.attendance, marks: cache.marks, ptm: cache.ptm, books: cache.pdfs, photos: cache.photos, timetable: cache.timetable, homework: cache.homework };
-      const rows = map[key] || [];
-      document.getElementById('drawerTitle').textContent = key.toUpperCase();
-      document.getElementById('drawerList').innerHTML = rows.length ? rows.map(r => `<div class="bg-[#F0F9FF] rounded-xl p-2.5">${Object.entries(r).filter(([k]) => k !== '_row').map(([k, v]) => `<b>${k}:</b> ${v}`).join(' · ')}</div>`).join('') : '<div class="text-slate-400">No records yet.</div>';
-      document.getElementById('drawerBox').classList.remove('hidden');
-    }
-
-    function renderGuild() {
-      let rows = cache.students || [];
-      if (userSession.role === 'student') {
-        rows = rows.filter(s => String(s.class) === String(userSession.class) && String(s.section) === String(userSession.section));
-        document.getElementById('guildHeading').textContent = `Your Guild · Class ${userSession.class}-${userSession.section}`;
-      } else {
-        document.getElementById('guildHeading').textContent = 'Class Rosters';
+          <div class="space-y-3">${renderSortedBooksHtml()}</div>
+        `;
+        return;
       }
-      const grouped = {};
-      rows.forEach(s => { const k = `${s.class}-${s.section}`; (grouped[k] = grouped[k] || []).push(s); });
-      document.getElementById('guildContainer').innerHTML = Object.keys(grouped).length ? Object.entries(grouped).map(([cls, list]) => `
-        <div class="bg-[#F0F9FF] rounded-2xl p-3 space-y-1.5">
-          <div class="text-xs font-extrabold text-[#0284C7]">Class ${cls} (${list.length})</div>
-          ${list.map(s => `<div class="text-xs border-t border-sky-200/80 pt-1.5"><b>${s.name}</b> <span class="text-slate-500">${s.id}</span><div class="text-[11px] text-slate-500">Adm: ${s.admission_no || '—'} · Roll: ${s.roll || '—'} · DOB: ${s.dob || '—'}</div></div>`).join('')}
-        </div>`).join('') : '<div class="text-xs text-slate-400">No guild members yet.</div>';
+
+      if (activePage === 'books_view') {
+        const clsFilter = window._bookFilter || '';
+        ws.innerHTML = `
+          <div class="glass-card rounded-3xl p-4 flex flex-wrap items-center justify-between gap-2">
+            <div class="text-sm font-extrabold text-[#0369A1]">Books Library (Class → Subject)</div>
+            <select onchange="window._bookFilter=this.value;renderPage()" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-1.5 text-xs font-bold">
+              <option value="">All Classes</option>
+              ${ALL_CLASSES.map(c => `<option value="${c}" ${clsFilter === c ? 'selected' : ''}>Class ${c}</option>`).join('')}
+            </select>
+          </div>
+          <div class="space-y-3">${renderSortedBooksHtml(clsFilter)}</div>
+        `;
+        return;
+      }
+
+      if (activePage === 'custom_test') {
+        const selCls = window._tgClass || (session.class && ALL_CLASSES.includes(String(session.class)) ? String(session.class) : '7');
+        const subjects = getSubjectsForClass(selCls);
+        const selSub = window._tgSub && subjects.includes(window._tgSub) ? window._tgSub : subjects[0];
+        const topics = getTopicsForClassSubject(selCls, selSub);
+        ws.innerHTML = `
+          <div class="glass-card rounded-3xl p-5 space-y-3">
+            <div class="text-sm font-extrabold text-[#0369A1]">Custom Test Generator</div>
+            <div class="grid md:grid-cols-3 gap-3">
+              <select id="tgClass" onchange="window._tgClass=this.value;window._tgSub='';renderPage()" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs font-semibold">
+                ${ALL_CLASSES.map(c => `<option value="${c}" ${c === selCls ? 'selected' : ''}>Class ${c}</option>`).join('')}
+              </select>
+              <select id="tgSub" onchange="window._tgSub=this.value;renderPage()" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs font-semibold">
+                ${subjects.map(s => `<option value="${s}" ${s === selSub ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+              <select id="tgTopic" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs font-semibold">
+                ${topics.length ? topics.map(t => `<option value="${t}">${t}</option>`).join('') : '<option value="">General Chapter</option>'}
+              </select>
+            </div>
+            <input id="tgCustomTopic" placeholder="Or type a custom topic (optional)" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+            <button onclick="generateTest()" class="bg-gradient-to-r from-[#0284C7] to-[#06B6D4] text-white text-xs font-bold px-5 py-2.5 rounded-xl">Generate 5 MCQs</button>
+            <div id="tgResult" class="space-y-2"></div>
+          </div>
+        `;
+        return;
+      }
+
+      if (activePage === 'doubt_solver') {
+        const dCls = window._dCls || (session.class && ALL_CLASSES.includes(String(session.class)) ? String(session.class) : '7');
+        const dSubs = getSubjectsForClass(dCls);
+        ws.innerHTML = `
+          <div class="glass-card rounded-3xl p-5 space-y-3">
+            <div class="text-sm font-extrabold text-[#0284C7]">Doubt Solver</div>
+            <div class="grid md:grid-cols-2 gap-3">
+              <select id="dCls" onchange="window._dCls=this.value;renderPage()" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs font-semibold">
+                ${ALL_CLASSES.map(c => `<option value="${c}" ${c === dCls ? 'selected' : ''}>Class ${c}</option>`).join('')}
+              </select>
+              <select id="dSub" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs font-semibold">
+                ${dSubs.map(s => `<option value="${s}">${s}</option>`).join('')}
+              </select>
+            </div>
+            <textarea id="dQ" rows="3" placeholder="Ask your doubt..." class="w-full bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs"></textarea>
+            <button onclick="askDoubt()" class="bg-[#0284C7] text-white text-xs font-bold px-5 py-2.5 rounded-xl">Solve Doubt</button>
+            <div id="dAns" class="hidden bg-[#F0F9FF] border border-sky-200 rounded-2xl p-3 text-xs whitespace-pre-wrap"></div>
+          </div>
+        `;
+        return;
+      }
+
+      if (activePage === 'attendance_manual') {
+        ws.innerHTML = `
+          <div class="glass-card rounded-3xl p-5 space-y-3">
+            <div class="text-sm font-extrabold text-[#10B981]">Manual Attendance (Add / Edit)</div>
+            <div class="grid md:grid-cols-2 gap-3">
+              <input id="maDate" type="date" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+              <input id="maSid" placeholder="Student ID (e.g. #2611A)" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+              <select id="maStatus" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs">
+                <option value="P">Present (P)</option><option value="A">Absent (A)</option><option value="L">Late (L)</option>
+              </select>
+              <input id="maRemarks" placeholder="Remarks" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+            </div>
+            <button onclick="saveManualAtt()" class="bg-[#10B981] text-white text-xs font-bold px-5 py-2.5 rounded-xl">Save / Update</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (activePage === 'attendance_ocr') {
+        ws.innerHTML = `
+          <div class="glass-card rounded-3xl p-5 space-y-3">
+            <div class="text-sm font-extrabold text-[#10B981]">Attendance Register Photo OCR</div>
+            <div class="grid grid-cols-3 gap-2">
+              <input id="oDate" type="date" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-2 py-2 text-xs" />
+              <input id="oCls" placeholder="Class" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-2 py-2 text-xs" />
+              <input id="oSec" placeholder="Sec" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-2 py-2 text-xs" />
+            </div>
+            <input id="oFile" type="file" accept="image/*" class="text-xs" />
+            <button onclick="scanOcr()" class="bg-[#10B981] text-white text-xs font-bold px-5 py-2.5 rounded-xl">Scan Photo</button>
+            <div id="oQueue" class="space-y-1.5"></div>
+            <button id="oSave" onclick="commitOcr()" class="hidden bg-[#0369A1] text-white text-xs font-bold px-5 py-2.5 rounded-xl">Commit Scanned Attendance</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (activePage === 'teachers_manage') {
+        ws.innerHTML = `
+          <div class="glass-card rounded-3xl p-5 space-y-3">
+            <div class="text-sm font-extrabold text-[#0369A1]">Add Teacher</div>
+            <div class="grid md:grid-cols-2 gap-3">
+              <input id="tId" placeholder="Teacher ID" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+              <input id="tName" placeholder="Full Name" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+              <input id="tPass" placeholder="Password" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+              <input id="tCls" placeholder="Assigned Classes (e.g. 8-A, 9-B)" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+            </div>
+            <button onclick="addTeacher()" class="bg-[#0284C7] text-white text-xs font-bold px-5 py-2.5 rounded-xl">Create Teacher</button>
+          </div>
+          <div class="glass-card rounded-3xl p-4 space-y-2">
+            ${(db.teachers || []).map(t => `<div class="bg-[#F0F9FF] rounded-xl px-3 py-2 text-xs"><b>${t.name}</b> (${t.teacher_id}) · Classes: ${t.assigned_classes || '—'}</div>`).join('') || '<div class="text-xs text-slate-500">No teachers yet.</div>'}
+          </div>
+        `;
+        return;
+      }
+
+      if (activePage === 'subadmins') {
+        ws.innerHTML = `
+          <div class="glass-card rounded-3xl p-5 space-y-3">
+            <div class="text-sm font-extrabold text-[#EF4444]">Sub-Admins (MASTER_ADMIN)</div>
+            <div class="grid md:grid-cols-3 gap-2">
+              <input id="aId" placeholder="Sub-Admin ID" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+              <input id="aName" placeholder="Name" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+              <input id="aPass" placeholder="Password" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+            </div>
+            <button onclick="addSubAdmin()" class="bg-[#EF4444] text-white text-xs font-bold px-5 py-2.5 rounded-xl">Create Sub-Admin</button>
+            <div class="space-y-1.5">${(db.admins || []).map(a => `<div class="flex justify-between bg-[#F0F9FF] rounded-xl px-3 py-2 text-xs"><span><b>${a.admin_id}</b> · ${a.name}</span><button onclick="delSubAdmin('${a.admin_id}')" class="text-[#EF4444] font-bold">Delete</button></div>`).join('')}</div>
+          </div>
+        `;
+        return;
+      }
+
+      if (activePage === 'notices_manage') {
+        ws.innerHTML = `
+          <div class="glass-card rounded-3xl p-5 space-y-3">
+            <div class="text-sm font-extrabold text-[#0369A1]">Publish Notice</div>
+            <input id="nTitle" placeholder="Title" class="w-full bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+            <textarea id="nBody" rows="3" placeholder="Notice body..." class="w-full bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs"></textarea>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="nCls" placeholder="ALL or 8-A" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+              <select id="nPrio" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs"><option value="Normal">Normal</option><option value="Urgent">Urgent</option></select>
+            </div>
+            <input id="nFile" type="file" class="text-xs" />
+            <button onclick="postNotice()" class="bg-[#0284C7] text-white text-xs font-bold px-5 py-2.5 rounded-xl">Publish</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (activePage === 'students_add') {
+        ws.innerHTML = `
+          <div class="glass-card rounded-3xl p-5 space-y-3">
+            <div class="text-sm font-extrabold text-[#0369A1]">Add Student</div>
+            <div class="grid md:grid-cols-2 gap-2">
+              <input id="sAdm" placeholder="Admission No." class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+              <input id="sName" placeholder="Full Name" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+              <input id="sCls" placeholder="Class" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+              <input id="sSec" placeholder="Section" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+              <input id="sRoll" placeholder="Roll" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+              <input id="sDob" placeholder="DOB (DDMMYYYY)" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+            </div>
+            <button onclick="addStudent()" class="bg-[#0284C7] text-white text-xs font-bold px-5 py-2.5 rounded-xl">Create Student</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (activePage === 'leaderboard_manage') {
+        ws.innerHTML = `
+          <div class="glass-card rounded-3xl p-5 space-y-3">
+            <div class="text-sm font-extrabold text-[#0369A1]">Add Leaderboard Score</div>
+            <div class="grid md:grid-cols-2 gap-2">
+              <input id="lbExam" placeholder="Exam Name" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+              <input id="lbSid" placeholder="Student ID" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+              <input id="lbName" placeholder="Student Name" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+              <input id="lbCls" placeholder="Class" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+              <input id="lbSec" placeholder="Section" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+              <input id="lbRoll" placeholder="Roll" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+              <input id="lbTot" type="number" placeholder="Total Marks" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+              <input id="lbMax" type="number" placeholder="Max Marks" class="bg-[#F0F9FF] border border-sky-200 rounded-xl px-3 py-2 text-xs" />
+            </div>
+            <button onclick="addLb()" class="bg-[#10B981] text-white text-xs font-bold px-5 py-2.5 rounded-xl">Submit Score</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (activePage === 'rosters' || activePage === 'guild') {
+        let rows = db.students || [];
+        if (session.role === 'student') rows = rows.filter(s => String(s.class) === String(session.class) && String(s.section) === String(session.section));
+        const g = {};
+        rows.forEach(s => { const k = `${s.class}-${s.section}`; (g[k] = g[k] || []).push(s); });
+        ws.innerHTML = Object.entries(g).map(([k, list]) => `
+          <div class="glass-card rounded-3xl p-4 space-y-2">
+            <div class="text-sm font-extrabold text-[#0284C7]">Class ${k} (${list.length})</div>
+            ${list.map(s => `<div class="bg-[#F0F9FF] rounded-xl px-3 py-2 text-xs"><b>${s.name}</b> <span class="text-slate-500">${s.id}</span> · Adm: ${s.admission_no || '—'} · Roll: ${s.roll || '—'} · DOB: ${s.dob || '—'}</div>`).join('')}
+          </div>
+        `).join('') || `<div class="glass-card rounded-3xl p-4 text-xs text-slate-500">No students yet.</div>`;
+        return;
+      }
+
+      if (activePage === 'leaderboard_view') {
+        const lb = db.leaderboard || [];
+        if (!lb.length) {
+          ws.innerHTML = `<div class="glass-card rounded-3xl p-8 text-center space-y-2"><div class="text-5xl flame-anim">🔥</div><div class="text-base font-extrabold text-[#EF4444]">Something is burning…</div><div class="text-xs text-slate-500">Waiting for your class teacher to enter latest exam marks.</div></div>`;
+          return;
+        }
+        const exam = lb[lb.length - 1].exam_name;
+        ws.innerHTML = `<div class="glass-card rounded-3xl p-5 space-y-2"><div class="text-sm font-extrabold text-[#0369A1]">${exam}</div>${lb.filter(r => r.exam_name === exam).sort((a,b) => Number(b.total_marks)-Number(a.total_marks)).map((r,i)=>`<div class="flex justify-between bg-[#F0F9FF] rounded-xl px-3 py-2 text-xs"><span><b class="text-[#0284C7] mr-2">#${i+1}</b>${r.student_name||r.student_id}</span><b>${r.total_marks}/${r.max_marks||100}</b></div>`).join('')}</div>`;
+        return;
+      }
+
+      if (activePage === 'notices_view') {
+        ws.innerHTML = (db.notices || []).slice().reverse().map(n => `
+          <div class="glass-card rounded-3xl p-4 space-y-1">
+            <div class="flex justify-between"><span class="text-sm font-extrabold text-[#0369A1]">${n.title}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-[#0284C7]">${n.target_class || 'ALL'}</span></div>
+            <div class="text-xs text-slate-700">${n.body}</div>
+            ${n.attachment_url ? `<a href="${n.attachment_url}" target="_blank" class="text-xs font-bold text-[#0284C7] underline">Open Attachment</a>` : ''}
+          </div>
+        `).join('') || `<div class="glass-card rounded-3xl p-4 text-xs text-slate-500">No notices yet.</div>`;
+        return;
+      }
+
+      const s = session;
+      const fields = [['Name', s.name], ['ID', s.student_id || s.teacher_id || s.id], ['Admission No.', s.admission_no], ['Class', s.class], ['Section', s.section], ['Roll', s.roll], ['DOB', s.dob], ['Assigned Classes', s.assigned_classes], ['Added By', s.added_by]].filter(([, v]) => v);
+      ws.innerHTML = `
+        <div class="rounded-3xl p-5 text-white bg-gradient-to-r from-[#0284C7] via-[#06B6D4] to-[#38BDF8] shadow">
+          <div class="text-xs opacity-90">Welcome back</div>
+          <div class="text-xl font-black">${s.name || s.id}</div>
+          <div class="text-xs opacity-95 mt-0.5">${s.class ? `Class ${s.class}-${s.section || ''}` : (s.assigned_classes || 'DAV Public School, Khagaul')}</div>
+        </div>
+        <div class="glass-card rounded-3xl p-5 space-y-3">
+          <div class="text-sm font-extrabold text-[#0369A1]">Account Details</div>
+          <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
+            ${fields.map(([k, v]) => `<div class="bg-[#F0F9FF] rounded-xl p-3"><div class="text-[10px] text-slate-500">${k}</div><div class="text-xs font-bold break-all">${v}</div></div>`).join('')}
+          </div>
+        </div>
+      `;
     }
 
-    function renderSubAdmins() {
-      document.getElementById('saList').innerHTML = (cache.admins || []).map(a => `
-        <div class="flex justify-between items-center bg-[#F0F9FF] rounded-xl px-3 py-2 text-xs">
-          <span><b>${a.admin_id}</b> · ${a.name}</span>
-          <button onclick="removeSubAdmin('${a.admin_id}')" class="text-[#EF4444] font-bold">Delete</button>
-        </div>`).join('');
+    async function addBook() {
+      const r = await post({ action: 'add_pdf', ...creds(), class: bkClass.value, subject: bkSubject.value, title: bkTitle.value, url: bkUrl.value });
+      toast(r.ok ? 'Book saved' : r.error); if (r.ok) syncData();
     }
-
-    function switchScreen(name) {
-      ['dashboard', 'guild', 'ai', 'manage'].forEach(k => document.getElementById('tab-' + k).classList.toggle('hidden', k !== name));
-      const map = { dashboard: 'dockDashboard', guild: 'dockGuild', ai: 'dockAi', manage: 'dockManage' };
-      Object.entries(map).forEach(([k, id]) => document.getElementById(id).className = k === name ? 'text-[#0284C7]' : 'text-slate-500');
+    async function addTeacher() {
+      const r = await post({ action: 'add_teacher', ...creds(), teacher_id: tId.value, name: tName.value, password: tPass.value, assigned_classes: tCls.value });
+      toast(r.ok ? 'Teacher created' : r.error); if (r.ok) syncData();
     }
-
-    const readB64 = file => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = fail; r.readAsDataURL(file); });
-    const actorCreds = () => ({ actor_id: userSession.id || userSession.teacher_id, actor_password: userSession.password });
-
-    async function runDoubt() {
-      const r = await postApi({ action: 'ai_doubt', student_id: userSession.student_id || userSession.id, class: userSession.class || '', subject: aiSub.value, question: aiQ.value });
-      if (!r.ok) return notify(r.error);
-      aiOut.textContent = r.answer; aiOut.classList.remove('hidden');
+    async function addSubAdmin() {
+      const r = await post({ action: 'add_admin', ...creds(), admin_id: aId.value, name: aName.value, password: aPass.value });
+      toast(r.ok ? 'Sub-admin created' : r.error); if (r.ok) syncData();
     }
-
-    async function runTestGen() {
-      const r = await postApi({ action: 'generate_custom_test', class: tgClass.value, subject: tgSub.value, topic: tgTopic.value, count: 5, mode: 'MCQ' });
-      if (!r.ok) return notify(r.error);
-      tgOut.innerHTML = (r.questions || []).map((q, i) => `<div class="bg-[#F0F9FF] rounded-2xl p-3 text-xs"><div class="font-bold">Q${i + 1}. ${q.q}</div><div class="text-[#10B981] font-bold mt-1">Answer: ${q.answer}</div></div>`).join('');
+    async function delSubAdmin(target_admin_id) {
+      const r = await post({ action: 'delete_admin', ...creds(), target_admin_id });
+      toast(r.ok ? 'Deleted' : r.error); if (r.ok) syncData();
     }
-
-    async function runOcr() {
-      const file = ocrPhoto.files[0];
-      if (!file) return notify('Select a register image');
-      const roster = (cache.students || []).filter(s => String(s.class).toUpperCase() === ocrClass.value.trim().toUpperCase() && String(s.section).toUpperCase() === ocrSec.value.trim().toUpperCase());
-      const r = await postApi({ action: 'scan_attendance_photo', image_base64: await readB64(file), mime_type: file.type, roster });
-      if (!r.ok) return notify(r.error);
-      scannedRows = r.rows || [];
-      ocrReview.innerHTML = scannedRows.map((x, i) => {
-        const low = Number(x.confidence || 0) < 0.8;
-        return `<div class="flex justify-between items-center rounded-xl px-3 py-2 text-xs border ${low ? 'bg-amber-50 border-[#F59E0B]' : 'bg-[#F0F9FF] border-sky-200'}"><span><b>${x.student_id}</b> ${low ? '<span class="text-[#F59E0B] font-bold">(Review)</span>' : ''}</span><select onchange="scannedRows[${i}].status=this.value" class="bg-white border rounded px-2 py-1"><option value="P" ${x.status === 'P' ? 'selected' : ''}>P</option><option value="A" ${x.status === 'A' ? 'selected' : ''}>A</option><option value="L" ${x.status === 'L' ? 'selected' : ''}>L</option></select></div>`;
-      }).join('');
-      commitOcrBtn.classList.toggle('hidden', !scannedRows.length);
-    }
-
-    async function commitOcr() {
-      if (!ocrDate.value) return notify('Select date');
-      for (const x of scannedRows) await postApi({ action: 'add_attendance', ...actorCreds(), date: ocrDate.value, student_id: x.student_id, status: x.status, remarks: 'OCR' });
-      notify('Attendance saved'); loadPortalData();
-    }
-
-    async function saveManualAtt() {
-      const sid = manSid.value.trim().toUpperCase();
-      if (!manDate.value || !sid) return notify('Date and Student ID required');
-      const r = await postApi({ action: 'update_attendance', ...actorCreds(), date: manDate.value, student_id: sid, status: manStatus.value, remarks: manNote.value.trim() || 'Manual' });
-      notify(r.ok ? (r.updated ? 'Attendance updated' : 'Attendance added') : r.error);
-      if (r.ok) loadPortalData();
-    }
-
-    async function publishNotice() {
+    async function postNotice() {
       const f = nFile.files[0];
-      const r = await postApi({ action: 'add_notice', ...actorCreds(), title: nTitle.value, body: nBody.value, target_class: nClass.value || 'ALL', priority: nPrio.value, file_name: f ? f.name : '', mime_type: f ? f.type : '', file_base64: f ? await readB64(f) : '' });
-      notify(r.ok ? 'Notice published' : r.error); if (r.ok) loadPortalData();
+      const r = await post({ action: 'add_notice', ...creds(), title: nTitle.value, body: nBody.value, target_class: nCls.value || 'ALL', priority: nPrio.value, file_name: f ? f.name : '', mime_type: f ? f.type : '', file_base64: f ? await toB64(f) : '' });
+      toast(r.ok ? 'Notice published' : r.error); if (r.ok) syncData();
+    }
+    async function addStudent() {
+      const r = await post({ action: 'add_student', ...creds(), admission_no: sAdm.value, name: sName.value, class: sCls.value, section: sSec.value, roll: sRoll.value, dob: sDob.value });
+      toast(r.ok ? `Created ${r.student_id}` : r.error); if (r.ok) syncData();
+    }
+    async function addLb() {
+      const r = await post({ action: 'add_leaderboard', ...creds(), exam_name: lbExam.value, student_id: lbSid.value, student_name: lbName.value, class: lbCls.value, section: lbSec.value, roll: lbRoll.value, total_marks: lbTot.value, max_marks: lbMax.value });
+      toast(r.ok ? 'Score saved' : r.error); if (r.ok) syncData();
+    }
+    async function saveManualAtt() {
+      const r = await post({ action: 'update_attendance', ...creds(), date: maDate.value, student_id: maSid.value, status: maStatus.value, remarks: maRemarks.value || 'Manual' });
+      toast(r.ok ? (r.updated ? 'Updated' : 'Added') : r.error); if (r.ok) syncData();
+    }
+    async function askDoubt() {
+      const r = await post({ action: 'ai_doubt', student_id: session.student_id || session.id, class: dCls.value || session.class || '', subject: dSub.value, question: dQ.value });
+      if (!r.ok) return toast(r.error);
+      dAns.textContent = r.answer; dAns.classList.remove('hidden');
+    }
+    async function generateTest() {
+      const topic = (tgCustomTopic.value || tgTopic.value).trim();
+      const r = await post({ action: 'generate_custom_test', class: tgClass.value, subject: tgSub.value, topic, count: 5, mode: 'MCQ' });
+      if (!r.ok) return toast(r.error);
+      tgResult.innerHTML = (r.questions || []).map((q, i) => `<div class="bg-[#F0F9FF] rounded-2xl p-3 text-xs"><div class="font-bold">Q${i+1}. ${q.q}</div><div class="text-[#10B981] font-bold mt-1">Answer: ${q.answer}</div></div>`).join('');
+    }
+    async function scanOcr() {
+      const f = oFile.files[0]; if (!f) return toast('Pick an image');
+      const roster = (db.students || []).filter(s => String(s.class).toUpperCase() === oCls.value.trim().toUpperCase() && String(s.section).toUpperCase() === oSec.value.trim().toUpperCase());
+      const r = await post({ action: 'scan_attendance_photo', image_base64: await toB64(f), mime_type: f.type, roster });
+      if (!r.ok) return toast(r.error);
+      ocrRows = r.rows || [];
+      oQueue.innerHTML = ocrRows.map((x, i) => `<div class="flex justify-between bg-[#F0F9FF] rounded-xl px-3 py-2 text-xs"><span><b>${x.student_id}</b></span><select onchange="ocrRows[${i}].status=this.value" class="bg-white border rounded px-2"><option value="P" ${x.status==='P'?'selected':''}>P</option><option value="A" ${x.status==='A'?'selected':''}>A</option><option value="L" ${x.status==='L'?'selected':''}>L</option></select></div>`).join('');
+      oSave.classList.toggle('hidden', !ocrRows.length);
+    }
+    async function commitOcr() {
+      if (!oDate.value) return toast('Pick date');
+      for (const x of ocrRows) await post({ action: 'add_attendance', ...creds(), date: oDate.value, student_id: x.student_id, status: x.status, remarks: 'OCR' });
+      toast('Saved'); syncData();
     }
 
-    async function createTeacher() { const r = await postApi({ action: 'add_teacher', ...actorCreds(), teacher_id: tCode.value, name: tFullName.value, password: tSecret.value, assigned_classes: tScope.value }); notify(r.ok ? 'Teacher saved' : r.error); if (r.ok) loadPortalData(); }
-    async function createBook() { const r = await postApi({ action: 'add_pdf', ...actorCreds(), title: pTitle.value, class: pClass.value, subject: pSub.value, url: pLink.value }); notify(r.ok ? 'Book added' : r.error); if (r.ok) loadPortalData(); }
-    async function createSubAdmin() { const r = await postApi({ action: 'add_admin', ...actorCreds(), admin_id: saId.value, name: saName.value, password: saPass.value }); notify(r.ok ? 'Sub-admin created' : r.error); if (r.ok) loadPortalData(); }
-    async function removeSubAdmin(target_admin_id) { const r = await postApi({ action: 'delete_admin', ...actorCreds(), target_admin_id }); notify(r.ok ? 'Deleted' : r.error); if (r.ok) loadPortalData(); }
-    async function createStudent() { const r = await postApi({ action: 'add_student', ...actorCreds(), admission_no: stAdm.value, name: stName.value, class: stClass.value, section: stSec.value, roll: stRoll.value, dob: stDob.value }); notify(r.ok ? `Created ${r.student_id}` : r.error); if (r.ok) loadPortalData(); }
-    async function saveLeaderboard() { const r = await postApi({ action: 'add_leaderboard', ...actorCreds(), exam_name: lExam.value, student_id: lSid.value, student_name: lName.value, class: lClass.value, section: lSec.value, roll: lRoll.value, total_marks: lTotal.value, max_marks: lMax.value }); notify(r.ok ? 'Score saved' : r.error); if (r.ok) loadPortalData(); }
-
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-    const savedSession = localStorage.getItem('mydav_cloud_session');
-    if (savedSession) { userSession = JSON.parse(savedSession); bootPortal(); }
+    (async () => {
+      await loadSyllabus();
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+      const saved = localStorage.getItem('mydav_v2_session');
+      if (saved) { session = JSON.parse(saved); startShell(); }
+    })();
   </script>
 </body>
 </html>
