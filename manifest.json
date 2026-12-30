@@ -1,0 +1,16 @@
+{
+  "name": "myDAV — DAV Public School, Khagaul",
+  "short_name": "myDAV",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F0F9FF",
+  "theme_color": "#0284C7",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2997/2997295.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
